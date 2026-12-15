@@ -105,7 +105,7 @@ Administrators can enter numbers manually under **Add data**, alongside what the
 
 - **Social metrics** and **Website** (including traffic sources and landing pages): pick a channel and a day, fill what you know. Blank fields are left unchanged.
 - **Posts**: add, edit and delete posts you entered by hand (fetched posts are not editable).
-- **Import CSV**: download a template per data type, paste or upload, press **Check file**, then **Import**. Every row is validated first; nothing is saved unless all rows are valid. Tick "Create channels that don't exist yet" to create channels from the file.
+- **Import CSV**: download a template per data type, then paste or upload a `.csv`, `.xlsx` (first sheet with data) or text-based `.pdf` (a table is read from it; scanned/image PDFs are not supported). Excel and PDF files are converted to CSV text you can review and edit first. Press **Check file**, then **Import**. Every row is validated first; nothing is saved unless all rows are valid. Tick "Create channels that don't exist yet" to create channels from the file.
 
 Manual days are marked **Manual** and a fetch never overwrites them. Saving over a fetched day turns it into a manual day (only the fields you typed change). Deleting a day removes it; a later fetch within its lookback window may fill it again. All changes are audited.
 
