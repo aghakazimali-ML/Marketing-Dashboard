@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   BrainCircuit,
   Settings,
+  PenLine,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useDateRange } from "@/components/providers/date-range-provider";
@@ -42,6 +43,7 @@ const NAV: {
   { href: "/insights", label: "AI Insights", icon: BrainCircuit },
   { href: "/posts", label: "Posts", icon: Images },
   { href: "/reports", label: "Reports", icon: FileBarChart },
+  { href: "/data", label: "Add data", icon: PenLine, adminOnly: true, noRange: true },
   { href: "/sync", label: "Pages & Fetch", icon: RefreshCw, noRange: true },
   { href: "/team", label: "Team & Access", icon: ShieldCheck, adminOnly: true, noRange: true },
   { href: "/settings", label: "Settings", icon: Settings, adminOnly: true, noRange: true },
