@@ -5,20 +5,16 @@ import { format } from "date-fns";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { SectionCard } from "@/components/ui/section-card";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/states";
-import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
-import { useEntitlements } from "@/components/providers/entitlements-provider";
 import { apiRequest } from "@/lib/client/api";
 
 type Entry = { id: string; createdAt: string; actor: string | null; role: string | null; action: string; target: string | null; success: boolean; ip: string | null };
 
-/** Admin-only audit trail: logins, invites, role changes, credential and billing changes, fetches. */
+/** Admin-only audit trail: logins, invites, role changes, credential changes, fetches. */
 export function AuditLog() {
-  const { has } = useEntitlements();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const allowed = has("auditLog");
 
   const load = useCallback(async (after?: string | null) => {
     setLoading(true);
@@ -38,16 +34,8 @@ export function AuditLog() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads data / syncs external state on mount
-    if (allowed) void load();
-  }, [allowed, load]);
-
-  if (!allowed) {
-    return (
-      <SectionCard title="Audit log">
-        <UpgradePrompt feature="auditLog" description="See who signed in, changed roles, edited credentials or ran fetches. Included from the Pro plan (events are recorded on every plan)." />
-      </SectionCard>
-    );
-  }
+    void load();
+  }, [load]);
 
   return (
     <SectionCard title="Audit log" subtitle="Security-relevant events, newest first">

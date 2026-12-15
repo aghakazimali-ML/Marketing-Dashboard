@@ -10,16 +10,13 @@ import { EmptyState } from "@/components/ui/states";
 import { PlatformBadge } from "@/components/ui/platform-badge";
 import { ErrorState, LoadingState, useRangeFetch } from "@/components/hooks/use-range-fetch";
 import { useDateRange } from "@/components/providers/date-range-provider";
-import { useEntitlements } from "@/components/providers/entitlements-provider";
 import { useToast } from "@/components/providers/toast-provider";
 import { apiRequest } from "@/lib/client/api";
 import { formatMetric } from "@/lib/metrics/format";
 import type { DatePreset } from "@/lib/metrics/periods";
 import type { ComparedRow, PostRow, WebsiteMetrics } from "@/lib/metrics/queries";
 import type { ExcelReportInput } from "@/lib/reports/excel";
-import { Lock } from "lucide-react";
-import Link from "next/link";
-import { useBrand } from "@/components/providers/entitlements-provider";
+import { DASHBOARD_NAME } from "@/lib/brand";
 
 type Report = {
   meta: { title: string; period: string; generatedAt: string };
@@ -57,13 +54,10 @@ export default function ReportsPage() {
 
 function ReportsContent() {
   const { range, setPreset } = useDateRange();
-  const { has } = useEntitlements();
   const toast = useToast();
-  const brand = useBrand();
+  const brand = DASHBOARD_NAME;
   const [busy, setBusy] = useState<string | null>(null);
   const { data, loading, error, retry } = useRangeFetch<Report>("/api/reports");
-  const canExport = has("excelPdfExport");
-  const canRaw = has("rawDataExport");
 
   const query = useMemo(
     () =>
@@ -97,7 +91,7 @@ function ReportsContent() {
   const raw = () =>
     run("raw", async () => {
       const res = await fetch(`/api/export/daily?${query}`);
-      if (!res.ok) throw new Error("The data export is not available on your plan.");
+      if (!res.ok) throw new Error("The data export could not be generated.");
       download(await res.blob(), `daily-metrics-${stamp}.csv`);
     });
 
@@ -153,7 +147,6 @@ function ReportsContent() {
   ];
 
   const btn = "rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50";
-  const lockedBtn = `${btn} inline-flex items-center gap-1.5 border border-line bg-card text-muted hover:bg-sand-100`;
 
   return (
     <div className="space-y-6">
@@ -172,32 +165,18 @@ function ReportsContent() {
           ))}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          {canExport ? (
-            <>
-              <button type="button" onClick={() => void pdf()} disabled={!!busy} className={`${btn} bg-teal-600 text-on-accent hover:bg-teal-500`}>
-                {busy === "pdf" ? "Exporting…" : "Export PDF"}
-              </button>
-              <button type="button" onClick={() => void excel()} disabled={!!busy} className={`${btn} border border-line bg-card hover:bg-sand-100`}>
-                {busy === "xlsx" ? "Exporting…" : "Export Excel"}
-              </button>
-            </>
-          ) : (
-            <Link href="/billing" className={lockedBtn} title="PDF and Excel exports are included from the Starter plan">
-              <Lock size={14} aria-hidden="true" /> PDF & Excel (Starter)
-            </Link>
-          )}
+          <button type="button" onClick={() => void pdf()} disabled={!!busy} className={`${btn} bg-teal-600 text-on-accent hover:bg-teal-500`}>
+            {busy === "pdf" ? "Exporting…" : "Export PDF"}
+          </button>
+          <button type="button" onClick={() => void excel()} disabled={!!busy} className={`${btn} border border-line bg-card hover:bg-sand-100`}>
+            {busy === "xlsx" ? "Exporting…" : "Export Excel"}
+          </button>
           <button type="button" onClick={() => void csv()} disabled={!!busy} className={`${btn} border border-line bg-card hover:bg-sand-100`}>
             {busy === "csv" ? "Exporting…" : "Export CSV"}
           </button>
-          {canRaw ? (
-            <button type="button" onClick={() => void raw()} disabled={!!busy} className={`${btn} border border-line bg-card hover:bg-sand-100`}>
-              {busy === "raw" ? "Exporting…" : "Export daily data"}
-            </button>
-          ) : (
-            <Link href="/billing" className={lockedBtn} title="Raw daily data export is included from the Starter plan">
-              <Lock size={14} aria-hidden="true" /> Daily data (Starter)
-            </Link>
-          )}
+          <button type="button" onClick={() => void raw()} disabled={!!busy} className={`${btn} border border-line bg-card hover:bg-sand-100`}>
+            {busy === "raw" ? "Exporting…" : "Export daily data"}
+          </button>
         </div>
       </SectionCard>
 

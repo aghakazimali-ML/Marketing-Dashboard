@@ -21,8 +21,6 @@ type PlatformPayload = {
   rows: ComparedRow[];
   previousRows: ComparedRow[] | null;
   posts: PostJson[];
-  postsLocked: boolean;
-  clamped: boolean;
 };
 
 type CardDef = { key: MetricKey; label: string; format?: MetricFormat; compact?: boolean };
@@ -169,10 +167,7 @@ export function PlatformAnalytics({
         <DataTable columns={columns} rows={rows} rowKey={(r) => r.channelId} caption={`${platformLabel(platform)} pages`} />
       </SectionCard>
 
-      {data.postsLocked ? (
-        <EmptyState title="Post analytics are part of the Starter plan" body="Upgrade to see top posts and Reels for this channel." action={{ label: "See plans", href: "/billing" }} />
-      ) : (
-        <>
+      <>
           {extraMetrics === "instagram" ? (
             <SectionCard title="Reel performance" subtitle="Reels published in this period">
               <PostMiniTable posts={reels} emptyText="No Reels found in this period." />
@@ -187,8 +182,7 @@ export function PlatformAnalytics({
               <PostMiniTable posts={topByEngagement} emptyText="No posts found in this period." />
             </SectionCard>
           )}
-        </>
-      )}
+      </>
     </div>
   );
 }

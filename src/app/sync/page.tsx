@@ -9,7 +9,6 @@ import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { PagesManager } from "@/components/sync/pages-manager";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useFetchAll } from "@/components/providers/fetch-all-provider";
-import { useEntitlements } from "@/components/providers/entitlements-provider";
 import { apiRequest } from "@/lib/client/api";
 import type { ConnectionInfo } from "@/lib/sync/status";
 
@@ -36,7 +35,6 @@ export default function SyncPage() {
 
 function SyncContent() {
   const user = useAuth();
-  const { has } = useEntitlements();
   const { fetching, fetchAll, fetchPlatform, lastSummary, dataVersion } = useFetchAll();
   const [runs, setRuns] = useState<SyncRun[]>([]);
   const [connections, setConnections] = useState<ConnectionInfo[]>([]);
@@ -89,7 +87,7 @@ function SyncContent() {
           </div>
           {lastSummary ? <pre aria-live="polite" className="mt-4 whitespace-pre-wrap rounded-2xl bg-sand-100 p-3 text-xs text-ink">{lastSummary}</pre> : null}
           <div className="mt-5 rounded-2xl border border-line bg-sand-50 p-3 text-xs text-muted">
-            <p className="font-semibold text-navy-900">Automatic daily fetch {has("scheduledFetch") ? "" : "(Starter plan and above)"}</p>
+            <p className="font-semibold text-navy-900">Automatic daily fetch</p>
             <p className="mt-1">Call this once a day from cron or your scheduler (keep <code>CRON_SECRET</code> private):</p>
             <pre className="mt-2 overflow-x-auto rounded bg-surface p-2 font-mono text-[11px] text-ink">{`curl -X POST -H "x-cron-secret: $CRON_SECRET" $APP_BASE_URL/api/cron/sync`}</pre>
           </div>

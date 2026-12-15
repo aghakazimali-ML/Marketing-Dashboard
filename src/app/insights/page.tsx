@@ -6,8 +6,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useDateRange } from "@/components/providers/date-range-provider";
 import { SectionCard } from "@/components/ui/section-card";
-import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
-import { useEntitlements } from "@/components/providers/entitlements-provider";
 
 type AiProvider = "OPENAI" | "ANTHROPIC" | "XAI" | "GOOGLE";
 type AiSettings = { configured: boolean; provider: AiProvider; model: string };
@@ -37,14 +35,9 @@ export default function InsightsPage() {
       title="AI Insights"
       subtitle="Recommendations grounded in your selected-period channel metrics"
     >
-      <InsightsGate />
+      <InsightsContent />
     </AppShell>
   );
-}
-
-function InsightsGate() {
-  const { has } = useEntitlements();
-  return has("aiInsights") ? <InsightsContent /> : <UpgradePrompt feature="aiInsights" />;
 }
 
 function InsightsContent() {

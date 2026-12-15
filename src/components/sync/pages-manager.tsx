@@ -11,8 +11,7 @@ import { PlatformBadge } from "@/components/ui/platform-badge";
 import { useConfirm } from "@/components/providers/confirm-provider";
 import { useToast } from "@/components/providers/toast-provider";
 import { useFetchAll } from "@/components/providers/fetch-all-provider";
-import { useEntitlements } from "@/components/providers/entitlements-provider";
-import { ApiClientError, apiRequest } from "@/lib/client/api";
+import { apiRequest } from "@/lib/client/api";
 import type { ChannelConnection, ConnectionInfo } from "@/lib/sync/status";
 
 export type ChannelRow = {
@@ -51,7 +50,6 @@ export function PagesManager() {
   const confirm = useConfirm();
   const toast = useToast();
   const { fetchChannel, fetching, dataVersion } = useFetchAll();
-  const { data: ent, reload: reloadEntitlements } = useEntitlements();
   const [channels, setChannels] = useState<ChannelRow[]>([]);
   const [connections, setConnections] = useState<ConnectionInfo[]>([]);
   const [form, setForm] = useState(emptyForm);
@@ -138,10 +136,8 @@ export function PagesManager() {
       toast.push({ kind: "success", title: editingId ? `Updated “${form.name}”` : `Added “${form.name}”`, body: editingId ? undefined : "Connect it below, then fetch data." });
       resetForm();
       await load();
-      void reloadEntitlements();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
-      if (err instanceof ApiClientError && err.status === 402) void reloadEntitlements();
     } finally {
       setSaving(false);
     }
@@ -151,7 +147,6 @@ export function PagesManager() {
     try {
       await apiRequest("/api/channels", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: ch.id, isActive: !ch.isActive }) });
       await load();
-      void reloadEntitlements();
     } catch (e) {
       toast.push({ kind: "error", title: "Could not update", body: e instanceof Error ? e.message : undefined });
     }
@@ -170,14 +165,12 @@ export function PagesManager() {
       if (editingId === ch.id) resetForm();
       toast.push({ kind: "success", title: `Removed “${ch.name}”` });
       await load();
-      void reloadEntitlements();
     } catch (e) {
       toast.push({ kind: "error", title: "Could not remove", body: e instanceof Error ? e.message : undefined });
     }
   }
 
   const input = "w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink";
-  const limit = ent?.plan.limits.channels ?? null;
 
   return (
     <SectionCard
@@ -189,13 +182,6 @@ export function PagesManager() {
         </Link>
       }
     >
-      {limit !== null ? (
-        <p className="mb-3 text-xs text-muted">
-          {ent?.usage.channels ?? 0} of {limit} channels used on the {ent?.plan.name} plan.{" "}
-          {(ent?.usage.channels ?? 0) >= limit ? <Link href="/billing" className="font-medium text-teal-600 underline">Upgrade for more</Link> : null}
-        </p>
-      ) : null}
-
       <form onSubmit={submit} className="mb-6 space-y-4 rounded-2xl border border-line bg-sand-50 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-navy-900">{editingId ? "Edit page" : "Add a new page"}</h3>

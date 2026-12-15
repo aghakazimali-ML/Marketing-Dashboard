@@ -347,7 +347,9 @@ model PasswordResetToken {
   @@index([expiresAt])
 }
 
-/// Singleton describing this installation's subscription / licence.
+/// Singleton holding this installation's scheduled-report settings (reportFrequency, reportRecipients, lastReportAt).
+/// LEGACY: the plan / Lemon Squeezy / billing / brandName columns and the Payment table below are no longer used by the app
+/// (pricing was removed). They are kept only so no destructive migration is needed; drop them in a later migration if wanted.
 model Workspace {
   id                   Int       @id @default(1)
   plan                 Plan      @default(FREE)

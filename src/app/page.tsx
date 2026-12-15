@@ -19,10 +19,6 @@ type Total = { value: number | null; platforms: string[]; delta?: number | null 
 type OverviewData = {
   hasChannels: boolean;
   lastSuccessAt: string | null;
-  clamped: boolean;
-  historyDays: number | null;
-  comparisonLocked: boolean;
-  postsLocked: boolean;
   totals: Record<"followers" | "impressions" | "reach" | "engagement" | "clicks" | "newFollowers" | "engagementRate" | "websiteUsers" | "websiteSessions", Total>;
   byPlatform: {
     platform: string;
@@ -116,12 +112,6 @@ function OverviewContent() {
         <FirstRunChecklist hasChannels={data.hasChannels} hasData={hasAnyValue} isAdmin={user?.role === "ADMIN"} />
       ) : null}
 
-      {data.clamped && data.historyDays !== null ? (
-        <p role="status" className="rounded-2xl border border-line bg-sand-50 px-3 py-2 text-xs text-muted">
-          Your plan includes {data.historyDays} days of history, so the range was shortened. <a className="font-medium text-teal-600 underline" href="/billing">See plans</a>
-        </p>
-      ) : null}
-
       <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {card("Total Followers", "followers", { featured: true, index: 0, compact: true, info: FORMULAS.followers })}
         {card("Impressions", "impressions", { index: 1, compact: true, info: "Views/impressions as each platform reports them. YouTube does not provide impressions, so it is excluded." })}
@@ -137,7 +127,7 @@ function OverviewContent() {
       <div className="rise grid gap-3 md:grid-cols-3" style={{ "--i": 9 } as CSSProperties}>
         <InsightPill label="Highest engagement rate (definitions differ by platform)" value={data.bestPlatform ? `${platformLabel(data.bestPlatform.platform)} (${formatMetric(data.bestPlatform.engagementRate, "percent")} ER)` : "—"} />
         <InsightPill label="Best LinkedIn page" value={data.bestLinkedIn ? `${data.bestLinkedIn.name} (${formatMetric(data.bestLinkedIn.engagementRate, "percent")} ER)` : "—"} />
-        <InsightPill label="Top post this period" value={data.topPost ? `${data.topPost.channelName} · ${formatMetric(data.topPost.engagement, "number", true)} eng.` : data.postsLocked ? "Post analytics need Starter" : "—"} />
+        <InsightPill label="Top post this period" value={data.topPost ? `${data.topPost.channelName} · ${formatMetric(data.topPost.engagement, "number", true)} eng.` : "—"} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
@@ -195,7 +185,7 @@ function OverviewContent() {
                 </p>
               </div>
             ) : (
-              <EmptyState title="No posts to show" body={data.postsLocked ? "Post analytics are included from the Starter plan." : "Posts appear after a fetch finds content published in this period."} action={data.postsLocked ? { label: "See plans", href: "/billing" } : undefined} />
+              <EmptyState title="No posts to show" body="Posts appear after a fetch finds content published in this period." />
             )}
           </SectionCard>
           {engagementShare.length ? (

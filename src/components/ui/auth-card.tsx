@@ -1,9 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { BarChart3 } from "lucide-react";
 import { LegalLinks } from "@/components/legal/legal-links";
-import { useBrand } from "@/components/providers/entitlements-provider";
+import { BrandLogo } from "@/components/ui/brand-logo";
 
 const PREVIEW_BARS = [38, 62, 48, 86, 56, 30, 44];
 
@@ -11,7 +10,7 @@ const PREVIEW_BARS = [38, 62, 48, 86, 56, 30, 44];
 function BrandPanel() {
   return (
     <aside aria-hidden="true" className="promo-card relative hidden flex-col justify-between p-10 lg:flex">
-      <div />
+      <BrandLogo priority className="w-56 bg-white/0 p-0" imageClassName="drop-shadow-sm" />
       <div className="my-10 space-y-4">
         <div className="rise ml-auto w-64 rounded-3xl bg-white p-5 text-[#0e2a1d] shadow-xl" style={{ "--i": 2 } as React.CSSProperties}>
           <p className="text-xs font-medium text-[#5f7367]">Total reach</p>
@@ -49,17 +48,11 @@ function BrandPanel() {
 }
 
 export function AuthCard({ title, subtitle, children }: { title?: string; subtitle?: string; children: React.ReactNode }) {
-  const brand = useBrand();
   return (
     <div className="app-stage grid min-h-screen gap-4 p-4 lg:grid-cols-2">
       <main id="main" className="rise flex items-center justify-center rounded-[28px] bg-surface px-6 py-10 shadow-[var(--card-shadow)]">
         <div className="w-full max-w-sm">
-          <div className="mb-6 flex items-center gap-3">
-            <span className="flex size-11 items-center justify-center rounded-full bg-teal-600 text-on-accent">
-              <BarChart3 size={22} strokeWidth={2} aria-hidden="true" />
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-navy-900">{brand}</span>
-          </div>
+          <BrandLogo priority className="mb-6 w-44 p-3 lg:hidden" />
           <h1 className="text-3xl text-navy-900">{title ?? "Welcome back"}</h1>
           {subtitle ? <p className="mt-1.5 text-sm text-muted">{subtitle}</p> : null}
           {children}

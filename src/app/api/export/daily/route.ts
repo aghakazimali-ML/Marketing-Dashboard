@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth/authorization";
-import { gateFeature } from "@/lib/billing/workspace";
 import { resolveRequestRange } from "@/lib/metrics/request";
 import { rangeDays } from "@/lib/metrics/queries";
 import { csvCell } from "@/lib/security/sanitize";
@@ -10,8 +9,6 @@ import { csvCell } from "@/lib/security/sanitize";
 export async function GET(req: NextRequest) {
   const access = await requireUser(req);
   if (!access.ok) return access.response;
-  const gate = await gateFeature("rawDataExport");
-  if (!gate.ok) return gate.response;
 
   const { range } = await resolveRequestRange(Object.fromEntries(req.nextUrl.searchParams));
   const { startDay, endDay } = rangeDays(range);

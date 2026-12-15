@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateApiKey } from "@/lib/api-keys";
-import { gateFeature } from "@/lib/billing/workspace";
 import { resolveRequestRange } from "@/lib/metrics/request";
 import { SOCIAL_PLATFORMS } from "@/lib/reports/build";
 import { getChannelMetricsForRange } from "@/lib/metrics/queries";
@@ -12,8 +11,6 @@ export async function GET(req: NextRequest) {
   if (!key) return NextResponse.json({ error: "Invalid or missing API key" }, { status: 401 });
   const limit = rateLimit(`api:${key.id}`, 120, 60_000);
   if (!limit.ok) return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } });
-  const gate = await gateFeature("apiAccess");
-  if (!gate.ok) return gate.response;
 
   const { range } = await resolveRequestRange(Object.fromEntries(req.nextUrl.searchParams));
   const rows = await getChannelMetricsForRange(SOCIAL_PLATFORMS, range);

@@ -3,6 +3,9 @@ import { prisma } from "@/lib/db";
 
 const PREFIX = "mdk_";
 
+/** Safety cap on simultaneously active API keys. */
+export const MAX_ACTIVE_API_KEYS = 20;
+
 export function hashApiKey(key: string) {
   return createHash("sha256").update(key).digest("hex");
 }

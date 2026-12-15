@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/authorization";
 import { resolveRequestRange } from "@/lib/metrics/request";
-import { gateFeature } from "@/lib/billing/workspace";
 import { buildReport } from "@/lib/reports/build";
 import { DASHBOARD_NAME } from "@/lib/brand";
 import { csvCell } from "@/lib/security/sanitize";
@@ -11,16 +10,10 @@ export async function GET(req: NextRequest) {
   if (!access.ok) return access.response;
 
   const sp = Object.fromEntries(req.nextUrl.searchParams);
-  const { range, plan } = await resolveRequestRange(sp);
+  const { range } = await resolveRequestRange(sp);
   const format = sp.format || "json";
-  // CSV is on every plan; Excel/PDF exports (purpose=export) need the plan feature.
-  if (format !== "csv" && sp.purpose === "export") {
-    const gate = await gateFeature("excelPdfExport");
-    if (!gate.ok) return gate.response;
-  }
-
   const { rows, website, topPosts, executiveSummary, kpi, kpiPlatforms } = await buildReport(range, {
-    includePosts: plan.features.posts,
+    includePosts: true,
   });
 
   if (format === "csv") {

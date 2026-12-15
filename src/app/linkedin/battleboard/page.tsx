@@ -5,9 +5,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { LeaderCard, SectionCard } from "@/components/ui/section-card";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/states";
-import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 import { ErrorState, LoadingState, useRangeFetch } from "@/components/hooks/use-range-fetch";
-import { useEntitlements } from "@/components/providers/entitlements-provider";
 import { formatMetric } from "@/lib/metrics/format";
 import type { ComparedRow } from "@/lib/metrics/queries";
 
@@ -20,15 +18,9 @@ type BattleData = {
 export default function BattleboardPage() {
   return (
     <AppShell title="LinkedIn Battleboard" subtitle="Ranked leaders across connected LinkedIn pages">
-      <BattleboardGate />
+      <BattleboardContent />
     </AppShell>
   );
-}
-
-function BattleboardGate() {
-  const { has } = useEntitlements();
-  if (!has("battleboard")) return <UpgradePrompt feature="battleboard" />;
-  return <BattleboardContent />;
 }
 
 function BattleboardContent() {
