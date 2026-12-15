@@ -99,6 +99,16 @@ Docker is the primary, tested route. Vercel works too, but the app needs a Postg
 - **Sources:** LinkedIn versioned REST API (`202607`, DAY granularity), Meta Graph API `v25.0` (current *views / media view* metrics), YouTube Analytics API v2 + Data API v3, GA4 Data API (`keyEvents`). Versions live in `src/lib/metrics/catalog.ts`.
 - **Fetching:** a database lock prevents overlapping runs; 429/5xx retry with back-off; an auth error marks the channel **Needs reconnect** and emails admins (also 7 days before a known expiry).
 
+## Adding data by hand
+
+Administrators can enter numbers manually under **Add data**, alongside what the fetch collects:
+
+- **Social metrics** and **Website** (including traffic sources and landing pages): pick a channel and a day, fill what you know. Blank fields are left unchanged.
+- **Posts**: add, edit and delete posts you entered by hand (fetched posts are not editable).
+- **Import CSV**: download a template per data type, paste or upload, press **Check file**, then **Import**. Every row is validated first; nothing is saved unless all rows are valid. Tick "Create channels that don't exist yet" to create channels from the file.
+
+Manual days are marked **Manual** and a fetch never overwrites them. Saving over a fetched day turns it into a manual day (only the fields you typed change). Deleting a day removes it; a later fetch within its lookback window may fill it again. All changes are audited.
+
 ## Connecting your channels
 
 Use **Connect** next to a channel on *Pages & Fetch* (needs the OAuth app below), or paste credentials under **Advanced**. Redirect URIs to register: `{APP_BASE_URL}/api/oauth/{google|meta|linkedin}/callback`.

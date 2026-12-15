@@ -9,7 +9,8 @@ export type AuditAction =
   | "invite.created" | "invite.accepted" | "invite.revoked"
   | "member.role_changed" | "member.disabled" | "member.enabled"
   | "channel.created" | "channel.updated" | "channel.deleted" | "channel.token_changed" | "channel.oauth_connected"
-  | "ai.settings_changed" | "sync.manual" | "sync.cron";
+  | "ai.settings_changed" | "sync.manual" | "sync.cron"
+  | "data.manual_saved" | "data.manual_deleted" | "data.imported";
 
 type Actor = { email?: string | null; role?: string | null };
 

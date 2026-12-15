@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import type { Platform } from "@/generated/prisma/client";
+import { MANUAL_SOURCE } from "@/lib/manual/fields";
 
 /** `undefined` = not fetched (keep stored value); `null` = platform has no value. */
 export type ChannelDayInput = {
@@ -25,12 +26,22 @@ function defined<T extends object>(obj: T): Partial<T> {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
-/** Idempotent: one row per (channel, day). Re-fetching overwrites, never adds. */
+/**
+ * Idempotent: one row per (channel, day). Re-fetching overwrites, never adds.
+ * Days a person entered by hand (source "manual") are never touched by a fetch.
+ */
 export async function upsertChannelDays(
   channelId: string,
   source: string,
-  days: ChannelDayInput[]
+  allDays: ChannelDayInput[]
 ): Promise<number> {
+  if (!allDays.length) return 0;
+  const locked = await prisma.channelDailyMetric.findMany({
+    where: { channelId, source: MANUAL_SOURCE, date: { in: allDays.map((d) => d.date) } },
+    select: { date: true },
+  });
+  const lockedDays = new Set(locked.map((l) => l.date.getTime()));
+  const days = allDays.filter((d) => !lockedDays.has(d.date.getTime()));
   if (!days.length) return 0;
   await prisma.$transaction(
     days.map((day) => {
@@ -56,11 +67,19 @@ export type WebsiteDayInput = {
   conversions?: number | null;
 };
 
+/** Like upsertChannelDays: days entered by hand (source "manual") are never overwritten by a fetch. */
 export async function upsertWebsiteDays(
   propertyChannelId: string,
   source: string,
-  days: WebsiteDayInput[]
+  allDays: WebsiteDayInput[]
 ): Promise<number> {
+  if (!allDays.length) return 0;
+  const locked = await prisma.websiteDailyMetric.findMany({
+    where: { propertyChannelId, source: MANUAL_SOURCE, date: { in: allDays.map((d) => d.date) } },
+    select: { date: true },
+  });
+  const lockedDays = new Set(locked.map((l) => l.date.getTime()));
+  const days = allDays.filter((d) => !lockedDays.has(d.date.getTime()));
   if (!days.length) return 0;
   await prisma.$transaction(
     days.map((day) => {
@@ -85,7 +104,15 @@ export type BreakdownInput = {
   bounceRate?: number | null;
 };
 
-export async function upsertBreakdowns(channelId: string, rows: BreakdownInput[]): Promise<number> {
+/** Rows entered by hand (source "manual") are never overwritten by a fetch. */
+export async function upsertBreakdowns(channelId: string, allRows: BreakdownInput[]): Promise<number> {
+  if (!allRows.length) return 0;
+  const manual = await prisma.websiteBreakdown.findMany({
+    where: { channelId, source: MANUAL_SOURCE, date: { in: [...new Set(allRows.map((r) => r.date.getTime()))].map((t) => new Date(t)) } },
+    select: { date: true, kind: true, key: true },
+  });
+  const lockedRows = new Set(manual.map((m) => `${m.date.getTime()}|${m.kind}|${m.key}`));
+  const rows = allRows.filter((r) => !lockedRows.has(`${r.date.getTime()}|${r.kind}|${r.key.slice(0, 512)}`));
   if (!rows.length) return 0;
   const CHUNK = 200;
   for (let i = 0; i < rows.length; i += CHUNK) {

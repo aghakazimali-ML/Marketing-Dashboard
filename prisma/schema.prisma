@@ -267,6 +267,8 @@ model WebsiteBreakdown {
   users       Int?
   sessions    Int?
   bounceRate  Float?
+  /// "manual" when typed in by a person (never overwritten by a fetch); null for fetched rows.
+  source      String?
   fetchedAt   DateTime @default(now())
 
   channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
