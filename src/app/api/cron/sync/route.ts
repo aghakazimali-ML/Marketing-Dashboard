@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { runSync, SyncBusyError } from "@/lib/sync";
 import { safeEqual } from "@/lib/auth/accounts";
 import { audit } from "@/lib/audit";
-import { getWorkspace } from "@/lib/billing/workspace";
 import { logger, errorFields } from "@/lib/logger";
 
 export const maxDuration = 300;
@@ -20,11 +19,6 @@ export async function POST(req: NextRequest) {
     req.headers.get("x-cron-secret") ?? req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (!provided || !safeEqual(provided, secret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const ws = await getWorkspace();
-  if (!ws.plan.features.scheduledFetch) {
-    return NextResponse.json({ ok: true, skipped: true, reason: "Automatic fetch is not included in the current plan." });
   }
 
   try {

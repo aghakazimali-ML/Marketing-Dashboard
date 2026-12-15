@@ -1,14 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/authorization";
-import { gateFeature } from "@/lib/billing/workspace";
 
-/** Admin-only audit trail (plan feature). Cursor-paginated, newest first. */
+/** Admin-only audit trail. Cursor-paginated, newest first. */
 export async function GET(req: NextRequest) {
   const access = await requireAdmin(req);
   if (!access.ok) return access.response;
-  const gate = await gateFeature("auditLog");
-  if (!gate.ok) return gate.response;
 
   const sp = req.nextUrl.searchParams;
   const limit = Math.min(100, Math.max(1, Number(sp.get("limit")) || 50));

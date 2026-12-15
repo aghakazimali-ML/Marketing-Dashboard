@@ -5,10 +5,8 @@ import { format } from "date-fns";
 import { AppShell } from "@/components/layout/app-shell";
 import { SectionCard } from "@/components/ui/section-card";
 import { EmptyState, TableSkeleton } from "@/components/ui/states";
-import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 import { PlatformBadge } from "@/components/ui/platform-badge";
 import { ErrorState, useRangeFetch } from "@/components/hooks/use-range-fetch";
-import { useEntitlements } from "@/components/providers/entitlements-provider";
 import { formatMetric } from "@/lib/metrics/format";
 import type { PostRow } from "@/lib/metrics/queries";
 
@@ -32,14 +30,9 @@ const PLATFORMS = [
 export default function PostsPage() {
   return (
     <AppShell title="Post Performance" subtitle="Cross-platform content ranked by the metrics that matter">
-      <PostsGate />
+      <PostsContent />
     </AppShell>
   );
-}
-
-function PostsGate() {
-  const { has } = useEntitlements();
-  return has("posts") ? <PostsContent /> : <UpgradePrompt feature="posts" />;
 }
 
 function PostsContent() {

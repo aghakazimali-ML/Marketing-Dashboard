@@ -3,7 +3,6 @@
 import { Suspense, type ReactNode } from "react";
 import { AuthProvider, type AuthUser } from "@/components/providers/auth-provider";
 import { ConfirmProvider } from "@/components/providers/confirm-provider";
-import { EntitlementsProvider } from "@/components/providers/entitlements-provider";
 import { DateRangeProvider } from "@/components/providers/date-range-provider";
 import { FetchAllProvider } from "@/components/providers/fetch-all-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
@@ -18,9 +17,7 @@ export function Providers({ children, initialUser = null }: { children: ReactNod
           <AuthProvider initialUser={initialUser}>
             <Suspense fallback={null}>
               <DateRangeProvider>
-                <EntitlementsProvider>
-                  <FetchAllProvider>{children}</FetchAllProvider>
-                </EntitlementsProvider>
+                <FetchAllProvider>{children}</FetchAllProvider>
               </DateRangeProvider>
             </Suspense>
           </AuthProvider>

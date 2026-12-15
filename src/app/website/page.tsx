@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
 import { MetricCard } from "@/components/ui/metric-card";
 import { SectionCard } from "@/components/ui/section-card";
@@ -13,7 +12,7 @@ import { formatMetric } from "@/lib/metrics/format";
 import { deltaPct } from "@/lib/metrics/totals";
 import type { WebsiteMetrics } from "@/lib/metrics/queries";
 
-type WebsitePayload = { website: { current: WebsiteMetrics; previous: WebsiteMetrics | null }; comparisonLocked: boolean };
+type WebsitePayload = { website: { current: WebsiteMetrics; previous: WebsiteMetrics | null } };
 
 export default function WebsitePage() {
   return (
@@ -88,9 +87,6 @@ function WebsiteContent() {
           )}
         </SectionCard>
       </div>
-      {data.comparisonLocked ? (
-        <p className="text-xs text-muted">Period comparison is included from the Starter plan. <Link className="text-teal-600 underline" href="/billing">See plans</Link></p>
-      ) : null}
     </div>
   );
 }

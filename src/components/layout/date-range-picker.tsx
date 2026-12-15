@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { PRESET_OPTIONS, isDatePreset, validateCustomRange, type DatePreset } from "@/lib/metrics/periods";
 import { useDateRange } from "@/components/providers/date-range-provider";
-import { useEntitlements } from "@/components/providers/entitlements-provider";
-import { FREE_PRESETS } from "@/lib/billing/plans";
 
 const toInput = (d: Date) => format(d, "yyyy-MM-dd");
 const fromInput = (v: string) => {
@@ -15,8 +13,6 @@ const fromInput = (v: string) => {
 
 export function DateRangePicker() {
   const { range, setPreset, setCustom } = useDateRange();
-  const { has } = useEntitlements();
-  const customAllowed = has("customRange");
   const [custom, setCustomDraft] = useState(false);
   const [from, setFrom] = useState(toInput(range.start));
   const [to, setTo] = useState(toInput(range.end));
@@ -36,7 +32,7 @@ export function DateRangePicker() {
     if (!problem) setError(setCustom(fromInput(nextFrom) as Date, fromInput(nextTo) as Date));
   }
 
-  const options = PRESET_OPTIONS.filter((o) => customAllowed || FREE_PRESETS.includes(o.value));
+  const options = PRESET_OPTIONS;
   const today = toInput(new Date());
 
   return (
@@ -68,7 +64,7 @@ export function DateRangePicker() {
           ))}
         </select>
       </div>
-      {showCustom && customAllowed ? (
+      {showCustom ? (
         <div className="flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor="range-from">Start date</label>
           <input

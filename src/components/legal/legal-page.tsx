@@ -40,7 +40,7 @@ export function Contact({ label = "Questions" }: { label?: string }) {
     <p>
       {label}? Contact {info.company}
       {info.supportEmail ? <> at <a className="font-medium text-teal-700 hover:underline" href={`mailto:${info.supportEmail}`}>{info.supportEmail}</a></> : " through your account administrator"}
-      {info.address ? <>. Address: {info.address}, {info.country}</> : null}.
+      {info.address || info.country ? <>. Address: {[info.address, info.country].filter(Boolean).join(", ")}</> : null}.
     </p>
   );
 }

@@ -7,7 +7,6 @@ import { decryptSecret } from "@/lib/crypto/secrets";
 import { generateProviderResponse } from "@/lib/ai/providers";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { resolveRequestRange } from "@/lib/metrics/request";
-import { gateFeature } from "@/lib/billing/workspace";
 import {
   getChannelMetricsForRange,
   getWebsiteMetrics,
@@ -34,18 +33,6 @@ export async function POST(req: NextRequest) {
   const access = await requireUser(req);
   if (!access.ok) return access.response;
 
-  const gate = await gateFeature("aiInsights");
-  if (!gate.ok) return gate.response;
-  const perDay = gate.workspace.plan.limits.aiInsightsPerDay;
-  if (perDay !== null) {
-    const day = rateLimit(`ai-daily:${new Date().toISOString().slice(0, 10)}`, perDay, 24 * 60 * 60 * 1000);
-    if (!day.ok) {
-      return NextResponse.json(
-        { error: `Your plan includes ${perDay} AI insight generations per day. Upgrade for more.`, code: "plan_limit" },
-        { status: 402 }
-      );
-    }
-  }
   const limit = rateLimit(`ai-insights:${access.session.email}`, 10, 60 * 60 * 1000);
   if (!limit.ok) {
     return NextResponse.json(

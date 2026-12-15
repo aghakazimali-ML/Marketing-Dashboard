@@ -6,7 +6,6 @@ import { isSafeExternalId } from "@/lib/security/sanitize";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { requireAdmin, requireUser } from "@/lib/auth/authorization";
 import { audit } from "@/lib/audit";
-import { getUsage, getWorkspace, planLimitResponse } from "@/lib/billing/workspace";
 import { z } from "zod";
 
 function serializeChannel(ch: {
@@ -117,12 +116,6 @@ export async function POST(req: NextRequest) {
         { error: "Invalid Organization / Page ID format" },
         { status: 400 }
       );
-    }
-
-    const [ws, usage] = await Promise.all([getWorkspace(), getUsage()]);
-    const maxChannels = ws.plan.limits.channels;
-    if ((body.isActive ?? true) && maxChannels !== null && usage.channels >= maxChannels) {
-      return planLimitResponse("channels", maxChannels, ws.plan.name);
     }
 
     const existing = await prisma.channel.findUnique({

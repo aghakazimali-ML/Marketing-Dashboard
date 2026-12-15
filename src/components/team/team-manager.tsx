@@ -5,10 +5,9 @@ import { Copy, Eye, RefreshCw, UserRoundX, UserRoundCheck, X } from "lucide-reac
 import { format } from "date-fns";
 import { SectionCard } from "@/components/ui/section-card";
 import { AuditLog } from "@/components/team/audit-log";
-import { useEntitlements, useBrand } from "@/components/providers/entitlements-provider";
+import { DASHBOARD_NAME } from "@/lib/brand";
 import { useConfirm } from "@/components/providers/confirm-provider";
 import { EmptyState, TableSkeleton } from "@/components/ui/states";
-import Link from "next/link";
 
 type TeamMember = {
   id: string;
@@ -29,8 +28,6 @@ type TeamInvite = {
 };
 
 export function TeamManager() {
-  const DASHBOARD_NAME = useBrand();
-  const { data: ent, reload: reloadEntitlements } = useEntitlements();
   const confirm = useConfirm();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [invites, setInvites] = useState<TeamInvite[]>([]);
@@ -90,7 +87,6 @@ export function TeamManager() {
       setInviteMessage(data.emailMessage ?? (data.emailSent ? "Invitation email sent." : "Invitation created."));
       setEmail("");
       await load();
-      void reloadEntitlements();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create invitation.");
     } finally {
@@ -123,7 +119,6 @@ export function TeamManager() {
       return;
     }
     await load();
-    void reloadEntitlements();
   }
 
   async function revokeInvite(invite: TeamInvite) {
@@ -147,12 +142,6 @@ export function TeamManager() {
   return (
     <div className="space-y-6">
       <SectionCard title="Invite a teammate" subtitle="Invitations expire after seven days and can only be used once.">
-        {ent && ent.plan.limits.seats !== null ? (
-          <p className="mb-3 text-xs text-muted">
-            {ent.usage.seats + ent.usage.pendingInvites} of {ent.plan.limits.seats} seats used on the {ent.plan.name} plan (including pending invitations).{" "}
-            {ent.usage.seats + ent.usage.pendingInvites >= ent.plan.limits.seats ? <Link href="/billing" className="font-medium text-teal-600 underline">Upgrade for more</Link> : null}
-          </p>
-        ) : null}
         <form onSubmit={createInvite} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
           <label className="block text-sm">
             <span className="mb-1 block text-[11px] font-semibold text-muted uppercase">Email</span>

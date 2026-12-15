@@ -23,9 +23,8 @@ export async function GET(req: NextRequest) {
   if (!access.ok) return access.response;
 
   const sp = Object.fromEntries(req.nextUrl.searchParams);
-  const { range, plan, clamped } = await resolveRequestRange(sp);
+  const { range } = await resolveRequestRange(sp);
   const prev = previousRange(range);
-  const compare = plan.features.periodComparison;
   const grain: SeriesGrain = sp.grain === "week" || sp.grain === "month" ? sp.grain : "day";
   const seriesPlatforms =
     sp.platform && SOCIAL.includes(sp.platform.toUpperCase() as Platform)
@@ -34,10 +33,10 @@ export async function GET(req: NextRequest) {
 
   const [social, prevSocial, website, prevWebsite, posts, series, channelCount, last] = await Promise.all([
     getChannelMetricsForRange(SOCIAL, range),
-    compare ? getChannelMetricsForRange(SOCIAL, prev) : Promise.resolve([]),
+    getChannelMetricsForRange(SOCIAL, prev),
     getWebsiteMetrics(range),
-    compare ? getWebsiteMetrics(prev) : Promise.resolve(null),
-    plan.features.posts ? getPostsForRange(range) : Promise.resolve([]),
+    getWebsiteMetrics(prev),
+    getPostsForRange(range),
     getSeries(seriesPlatforms, range, grain),
     prisma.channel.count({ where: { isActive: true } }),
     lastSuccessfulSync(),
@@ -66,7 +65,7 @@ export async function GET(req: NextRequest) {
     keys.map((k) => {
       const cur = totalFor(social, k);
       const before = totalFor(prevSocial, k);
-      return [k, { ...cur, delta: compare ? deltaPct(cur.value, before.value) : undefined }];
+      return [k, { ...cur, delta: deltaPct(cur.value, before.value) }];
     })
   );
   const impTotal = totalFor(social, "impressions");
@@ -86,16 +85,12 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     range: { label: range.label, start: range.start.toISOString(), end: range.end.toISOString() },
     hasChannels: channelCount > 0,
-    clamped,
-    historyDays: plan.limits.historyDays,
-    comparisonLocked: !compare,
-    postsLocked: !plan.features.posts,
     lastSuccessAt: last?.finishedAt ?? null,
     totals: {
       ...totals,
-      engagementRate: { value: rate, platforms: [...new Set(both.map((r) => r.platform))], delta: compare ? deltaPct(rate, prevRate) : undefined },
-      websiteUsers: { value: website.users, platforms: website.connected ? ["WEBSITE"] : [], delta: compare && prevWebsite ? deltaPct(website.users, prevWebsite.users) : undefined },
-      websiteSessions: { value: website.sessions, platforms: website.connected ? ["WEBSITE"] : [], delta: compare && prevWebsite ? deltaPct(website.sessions, prevWebsite.sessions) : undefined },
+      engagementRate: { value: rate, platforms: [...new Set(both.map((r) => r.platform))], delta: deltaPct(rate, prevRate) },
+      websiteUsers: { value: website.users, platforms: website.connected ? ["WEBSITE"] : [], delta: prevWebsite ? deltaPct(website.users, prevWebsite.users) : undefined },
+      websiteSessions: { value: website.sessions, platforms: website.connected ? ["WEBSITE"] : [], delta: prevWebsite ? deltaPct(website.sessions, prevWebsite.sessions) : undefined },
     },
     impressionsPlatforms: impTotal.platforms,
     engagementPlatforms: engTotal.platforms,

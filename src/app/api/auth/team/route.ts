@@ -3,7 +3,6 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { audit } from "@/lib/audit";
-import { getUsage, getWorkspace, planLimitResponse } from "@/lib/billing/workspace";
 
 const updateSchema = z.object({
   id: z.string().min(1).max(64),
@@ -59,14 +58,6 @@ export async function PATCH(req: NextRequest) {
       { error: "You cannot remove your own administrator access." },
       { status: 409 }
     );
-  }
-
-  if (data.isActive === true) {
-    const [ws, usage, current] = await Promise.all([getWorkspace(), getUsage(), prisma.teamMember.findUnique({ where: { id }, select: { isActive: true } })]);
-    const maxSeats = ws.plan.limits.seats;
-    if (current && !current.isActive && maxSeats !== null && usage.seats >= maxSeats) {
-      return planLimitResponse("seats", maxSeats, ws.plan.name);
-    }
   }
 
   try {

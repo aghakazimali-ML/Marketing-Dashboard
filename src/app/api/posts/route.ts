@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/authorization";
 import { Platform } from "@/generated/prisma/client";
 import { resolveRequestRange } from "@/lib/metrics/request";
-import { gateFeature } from "@/lib/billing/workspace";
 import { getPostsForRange, rankBy, type PostRow } from "@/lib/metrics/queries";
 
 const SORTERS: Record<string, (p: PostRow) => number | null> = {
@@ -17,9 +16,6 @@ const SORTERS: Record<string, (p: PostRow) => number | null> = {
 export async function GET(req: NextRequest) {
   const access = await requireUser(req);
   if (!access.ok) return access.response;
-
-  const gate = await gateFeature("posts");
-  if (!gate.ok) return gate.response;
 
   const sp = Object.fromEntries(req.nextUrl.searchParams);
   const { range } = await resolveRequestRange(sp);

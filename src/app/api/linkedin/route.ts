@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/authorization";
 import { Platform } from "@/generated/prisma/client";
 import { resolveRequestRange } from "@/lib/metrics/request";
-import { gateFeature } from "@/lib/billing/workspace";
 import { getChannelMetricsForRange, getPostsForRange, leaderBy, rankBy } from "@/lib/metrics/queries";
 
 export async function GET(req: NextRequest) {
@@ -10,15 +9,11 @@ export async function GET(req: NextRequest) {
   if (!access.ok) return access.response;
 
   const sp = Object.fromEntries(req.nextUrl.searchParams);
-  const { range, plan } = await resolveRequestRange(sp);
+  const { range } = await resolveRequestRange(sp);
   const battleboard = sp.battleboard === "1";
-  if (battleboard) {
-    const gate = await gateFeature("battleboard");
-    if (!gate.ok) return gate.response;
-  }
 
   const rows = await getChannelMetricsForRange(Platform.LINKEDIN, range);
-  const posts = plan.features.posts ? await getPostsForRange(range, Platform.LINKEDIN) : [];
+  const posts = await getPostsForRange(range, Platform.LINKEDIN);
 
   if (!battleboard) {
     return NextResponse.json({ rows, posts });
