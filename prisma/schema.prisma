@@ -113,14 +113,15 @@ model Channel {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 
-  snapshots    MetricSnapshot[]
-  dailyMetrics ChannelDailyMetric[]
-  websiteDaily WebsiteDailyMetric[]
-  breakdowns   WebsiteBreakdown[]
-  searchDaily  SearchConsoleDaily[]
-  searchRows   SearchConsoleRow[]
-  periodStats  WebsitePeriodStat[]
-  posts        Post[]
+  snapshots        MetricSnapshot[]
+  dailyMetrics     ChannelDailyMetric[]
+  websiteDaily     WebsiteDailyMetric[]
+  breakdowns       WebsiteBreakdown[]
+  searchDaily      SearchConsoleDaily[]
+  searchRows       SearchConsoleRow[]
+  periodStats      WebsitePeriodStat[]
+  posts            Post[]
+  channelAudiences ChannelAudience[]
 
   @@unique([platform, name])
   @@index([platform])
@@ -485,4 +486,21 @@ model WebsitePeriodStat {
 
   @@unique([channelId, kind, periodStart, periodEnd, key])
   @@index([channelId, kind, periodStart, periodEnd])
+}
+
+/// Follower breakdown (location, job function, seniority, industry, company size) of a social page as of the day it was exported.
+model ChannelAudience {
+  id         String   @id @default(cuid())
+  channelId  String
+  /// LOCATION | JOB_FUNCTION | SENIORITY | INDUSTRY | COMPANY_SIZE
+  dimension  String
+  asOf       DateTime
+  key        String
+  followers  Int
+  importedAt DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, dimension, asOf, key])
+  @@index([channelId, dimension, asOf])
 }

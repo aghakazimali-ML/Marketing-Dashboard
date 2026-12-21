@@ -8,6 +8,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import { Notice, useChannels } from "@/components/data/common";
 import { DailyForm } from "@/components/data/daily-form";
 import { PostsForm } from "@/components/data/posts-form";
+import { LinkedInUpload } from "@/components/data/linkedin-upload";
 import { AnalyticsUpload } from "@/components/data/analytics-upload";
 import { SearchConsoleUpload } from "@/components/data/search-console-upload";
 import { ImportCsv } from "@/components/data/import-csv";
@@ -16,6 +17,7 @@ const TABS = [
   { id: "social", label: "Social metrics" },
   { id: "website", label: "Website" },
   { id: "posts", label: "Posts" },
+  { id: "linkedin", label: "LinkedIn files" },
   { id: "analytics", label: "Google Analytics" },
   { id: "search", label: "Search Console" },
   { id: "import", label: "Import CSV" },
@@ -51,7 +53,7 @@ function DataContent() {
         ))}
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      {tab === "import" ? <ImportCsv /> : !channels ? <p className="text-sm text-muted">Loading channels…</p> : tab === "posts" ? <PostsForm channels={channels} /> : tab === "analytics" ? <AnalyticsUpload channels={channels} onImported={reload} /> : tab === "search" ? <SearchConsoleUpload channels={channels} onImported={reload} /> : <DailyForm key={tab} kind={tab} channels={channels} />}
+      {tab === "import" ? <ImportCsv /> : !channels ? <p className="text-sm text-muted">Loading channels…</p> : tab === "posts" ? <PostsForm channels={channels} /> : tab === "linkedin" ? <LinkedInUpload onImported={reload} /> : tab === "analytics" ? <AnalyticsUpload channels={channels} onImported={reload} /> : tab === "search" ? <SearchConsoleUpload channels={channels} onImported={reload} /> : <DailyForm key={tab} kind={tab} channels={channels} />}
     </div>
   );
 }

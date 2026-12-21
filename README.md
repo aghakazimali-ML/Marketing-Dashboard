@@ -152,3 +152,11 @@ Daily active and new users are stored per date (shown on the Website page and fi
 hold fetched or hand-entered numbers are kept). Tables GA4 only gives for a whole period (channels, countries, pages,
 events, key events, overall bounce rate) are stored with their period and shown in "Google Analytics period report".
 This export has no per-day sessions, bounce rate or key events; use a GA4 Explore export (Date × metrics) for those.
+
+## LinkedIn page exports
+
+**Add data → LinkedIn files** takes a .zip of LinkedIn page analytics exports (old Excel `.xls`): one folder per page holding
+its `..._content_...` and `..._followers_...` files. Each folder becomes its own LinkedIn page (rename it before importing).
+Stored: daily impressions, unique impressions, clicks, reactions, comments, reposts, new followers; every post with its
+lifetime numbers (a boosted post uses LinkedIn's Total row); and the follower breakdown (location, job function,
+seniority, industry, company size) shown on the LinkedIn page. Days already holding fetched or hand-entered numbers are kept.

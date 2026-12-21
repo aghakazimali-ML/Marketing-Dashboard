@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/states";
 import { ErrorState, LoadingState, useRangeFetch } from "@/components/hooks/use-range-fetch";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useDateRange } from "@/components/providers/date-range-provider";
+import { LinkedInAudience } from "@/components/linkedin/audience";
 import { formatMetric } from "@/lib/metrics/format";
 import { FORMULAS } from "@/lib/metrics/catalog";
 import { leaderBy } from "@/lib/metrics/rank";
@@ -88,6 +89,7 @@ function LinkedInContent() {
       <SectionCard title="Page comparison" subtitle="Sort with the column headers · highlighted row = highest engagement rate">
         <DataTable columns={columns} rows={rows} rowKey={(r) => r.channelId} highlightBest getHighlightValue={(r) => r.engagementRate} caption="LinkedIn page comparison" />
       </SectionCard>
+      <LinkedInAudience />
     </div>
   );
 }

@@ -21,6 +21,7 @@
     "restore": "tsx scripts/restore_backup.ts"
   },
   "dependencies": {
+    "@e965/xlsx": "^0.20.3",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.9.1",
     "clsx": "^2.1.1",
