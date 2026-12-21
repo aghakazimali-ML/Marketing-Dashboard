@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import Link from "next/link";
 import { format } from "date-fns";
 import { AppShell } from "@/components/layout/app-shell";
 import { MetricCard } from "@/components/ui/metric-card";
@@ -13,6 +14,7 @@ import { PlatformBadge, platformLabel } from "@/components/ui/platform-badge";
 import { ErrorState, LoadingState, useRangeFetch } from "@/components/hooks/use-range-fetch";
 import { useAuth } from "@/components/providers/auth-provider";
 import { formatMetric } from "@/lib/metrics/format";
+import { deltaPct } from "@/lib/metrics/totals";
 import { FORMULAS } from "@/lib/metrics/catalog";
 
 type Total = { value: number | null; platforms: string[]; delta?: number | null };
@@ -31,6 +33,7 @@ type OverviewData = {
     clicks: number | null;
     engagementRate: number | null;
   }[];
+  byChannel: { channelId: string; name: string; platform: string; impressions: number | null; engagement: number | null; clicks: number | null; newFollowers: number | null; engagementRate: number | null; postCount: number | null }[];
   bestPlatform: { platform: string; engagementRate: number | null } | null;
   bestLinkedIn: { name: string; engagementRate: number | null; impressions: number | null } | null;
   topPost: { title: string | null; platform: string; channelName: string; engagement: number | null; publishedAt: string } | null;
@@ -104,6 +107,16 @@ function OverviewContent() {
     { key: "imp", header: "Impressions", align: "right", sortable: true, sortValue: (r) => r.impressions, render: (r) => formatMetric(r.impressions, "number", true) },
     { key: "eng", header: "Engagement", align: "right", sortable: true, sortValue: (r) => r.engagement, render: (r) => formatMetric(r.engagement, "number", true) },
     { key: "er", header: "Eng. rate", align: "right", sortable: true, sortValue: (r) => r.engagementRate, render: (r) => (r.connected ? formatMetric(r.engagementRate, "percent") : "Not connected") },
+  ];
+
+  const channelColumns: Column<OverviewData["byChannel"][number]>[] = [
+    { key: "name", header: "Page", sortable: true, sortValue: (r) => r.name, render: (r) => <Link href={`/channel/${r.channelId}`} className="font-medium text-navy-900 underline-offset-2 hover:underline">{r.name}</Link> },
+    { key: "platform", header: "Platform", render: (r) => <PlatformBadge platform={r.platform} /> },
+    { key: "imp", header: "Impressions", align: "right", sortable: true, sortValue: (r) => r.impressions, render: (r) => formatMetric(r.impressions, "number", true) },
+    { key: "eng", header: "Engagement", align: "right", sortable: true, sortValue: (r) => r.engagement, render: (r) => formatMetric(r.engagement, "number", true) },
+    { key: "er", header: "Eng. rate", align: "right", sortable: true, sortValue: (r) => r.engagementRate, render: (r) => formatMetric(r.engagementRate, "percent") },
+    { key: "clk", header: "Clicks", align: "right", sortable: true, sortValue: (r) => r.clicks, render: (r) => formatMetric(r.clicks) },
+    { key: "new", header: "New followers", align: "right", sortable: true, sortValue: (r) => r.newFollowers, render: (r) => formatMetric(r.newFollowers, "signed") },
   ];
 
   return (
@@ -199,6 +212,34 @@ function OverviewContent() {
       <SectionCard title="By platform" subtitle="“—” means the platform does not provide that metric; it is never counted as zero.">
         <DataTable columns={platformColumns} rows={data.byPlatform} rowKey={(r) => r.platform} caption="Metrics by platform" />
       </SectionCard>
+
+      <SearchConsoleStrip />
+
+      {data.byChannel.length ? (
+        <SectionCard title="By page" subtitle="Every connected page on its own. Select a page to see its trend, posts and followers.">
+          <DataTable columns={channelColumns} rows={data.byChannel} rowKey={(r) => r.channelId} caption="Metrics by page" />
+        </SectionCard>
+      ) : null}
     </div>
+  );
+}
+
+type SearchPayload = { totals: { clicks: number; impressions: number; position: number }; previous: { clicks: number; impressions: number; position: number } | null; haveDays: number; needDays: number; previousHaveDays: number; previousNeedDays: number };
+
+/** Google Search Console totals for the selected period, when any have been imported. */
+function SearchConsoleStrip() {
+  const { data } = useRangeFetch<SearchPayload>("/api/search-console");
+  if (!data || !data.haveDays) return null;
+  const comparable = data.previous && data.previousHaveDays >= data.previousNeedDays * 0.95;
+  const d = (cur: number, prev: number | undefined) => (comparable && prev ? deltaPct(cur, prev) : undefined);
+  return (
+    <SectionCard title="Search Console" subtitle={`Google search results for your website${data.haveDays < data.needDays ? ` · ${data.haveDays} of ${data.needDays} days imported` : ""}`}>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <MetricCard index={0} label="Search clicks" value={data.totals.clicks} compact delta={d(data.totals.clicks, data.previous?.clicks)} reason="no_data" />
+        <MetricCard index={1} label="Search impressions" value={data.totals.impressions} compact delta={d(data.totals.impressions, data.previous?.impressions)} reason="no_data" />
+        <MetricCard index={2} label="Average position" value={data.totals.position} lowerIsBetter delta={d(data.totals.position, data.previous?.position)} reason="no_data" />
+      </div>
+      <p className="mt-3 text-sm"><Link href="/search-console" className="text-teal-600 underline-offset-2 hover:underline">Open Search Console details →</Link></p>
+    </SectionCard>
   );
 }

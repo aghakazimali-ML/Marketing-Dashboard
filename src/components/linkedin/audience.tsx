@@ -10,7 +10,7 @@ type Row = { key: string; followers: number };
 type Page = { channelId: string; name: string; asOf: string; tables: Record<AudienceDimension, Row[]> };
 
 /** Who follows each page (from the imported LinkedIn follower exports), as of the day it was exported. */
-export function LinkedInAudience() {
+export function LinkedInAudience({ channelId }: { channelId?: string } = {}) {
   const [pages, setPages] = useState<Page[] | null>(null);
   const [id, setId] = useState("");
   const [dim, setDim] = useState<AudienceDimension>("LOCATION");
@@ -27,7 +27,9 @@ export function LinkedInAudience() {
   }, []);
 
   if (!pages?.length) return null;
-  const page = pages.find((p) => p.channelId === id) ?? pages[0];
+  const list = channelId ? pages.filter((p) => p.channelId === channelId) : pages;
+  if (!list.length) return null;
+  const page = list.find((p) => p.channelId === id) ?? list[0];
   const rows = page.tables[dim] ?? [];
   const total = rows.reduce((s, r) => s + r.followers, 0);
   const cols: Column<Row>[] = [
@@ -39,10 +41,14 @@ export function LinkedInAudience() {
   return (
     <SectionCard title="Follower breakdown" subtitle={`From the imported LinkedIn exports, as of ${page.asOf}. Not affected by the date picker. Share is of the rows listed.`}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <label htmlFor="li-aud-page" className="text-sm text-muted">Page</label>
-        <select id="li-aud-page" value={page.channelId} onChange={(e) => setId(e.target.value)} className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink">
-          {pages.map((p) => <option key={p.channelId} value={p.channelId}>{p.name}</option>)}
-        </select>
+        {channelId ? null : (
+          <>
+            <label htmlFor="li-aud-page" className="text-sm text-muted">Page</label>
+            <select id="li-aud-page" value={page.channelId} onChange={(e) => setId(e.target.value)} className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink">
+              {list.map((p) => <option key={p.channelId} value={p.channelId}>{p.name}</option>)}
+            </select>
+          </>
+        )}
         <div role="tablist" aria-label="Breakdown" className="flex flex-wrap gap-1 rounded-full border border-line bg-card p-1">
           {AUDIENCE_DIMENSIONS.map((d) => (
             <button key={d} role="tab" type="button" aria-selected={dim === d} onClick={() => setDim(d)} className={`rounded-full px-3 py-1.5 text-sm font-medium ${dim === d ? "bg-teal-600 text-on-accent" : "text-muted hover:text-ink"}`}>{AUDIENCE_LABEL[d]}</button>

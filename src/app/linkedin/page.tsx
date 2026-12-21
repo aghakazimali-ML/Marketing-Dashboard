@@ -50,7 +50,7 @@ function LinkedInContent() {
   const reconnect = rows.filter((r) => r.connectionStatus === "NEEDS_RECONNECT");
 
   const columns: Column<ComparedRow>[] = [
-    { key: "name", header: "LinkedIn Page", sortable: true, sortValue: (r) => r.name, render: (r) => <span className="font-medium text-navy-900">{r.name}</span> },
+    { key: "name", header: "LinkedIn Page", sortable: true, sortValue: (r) => r.name, render: (r) => <Link href={`/channel/${r.channelId}`} className="font-medium text-navy-900 underline-offset-2 hover:underline">{r.name}</Link> },
     { key: "followers", header: "Followers", align: "right", sortable: true, sortValue: (r) => r.followers, render: (r) => formatMetric(r.followers) },
     { key: "newFollowers", header: "New Followers", align: "right", sortable: true, sortValue: (r) => r.newFollowers, render: (r) => formatMetric(r.newFollowers, "signed") },
     { key: "impressions", header: "Impressions", align: "right", sortable: true, sortValue: (r) => r.impressions, render: (r) => formatMetric(r.impressions, "number", true) },

@@ -80,3 +80,29 @@ describe("LinkedIn exports", () => {
     await expect(importLinkedIn(parsed, { Gulf: "Same", Apac: "same" }, true)).rejects.toThrow(/same page name/);
   });
 });
+
+describe("one page on its own", () => {
+  it("returns that page's numbers, trend and posts only", async () => {
+    const { GET } = await import("@/app/api/channel-detail/[id]/route");
+    const { NextRequest } = await import("next/server");
+    const { createSessionToken, hashPassword, SESSION_COOKIE } = await import("@/lib/auth/session");
+    await prisma.auditLog.deleteMany();
+    await prisma.teamMember.deleteMany();
+    await prisma.dashboardOwner.deleteMany();
+    await prisma.dashboardOwner.create({ data: { id: 1, name: "O", email: "own@x.com", passwordHash: await hashPassword("correct-horse-battery") } });
+    const parsed = parseLinkedInZip(zip({ ...OK, "Apac/y_content_1.xls": content(), "Apac/y_followers_1.xls": followers }));
+    await importLinkedIn(parsed, { Gulf: "Gulf page", Apac: "Apac page" }, false);
+    const gulf = await prisma.channel.findFirstOrThrow({ where: { name: "Gulf page" } });
+    const token = await createSessionToken("own@x.com", "ADMIN", undefined, { sessionVersion: 0 });
+    const call = (id: string) => GET(new NextRequest(`http://localhost/api/channel-detail/${id}?from=2026-12-01&to=2026-12-02`, { headers: { cookie: `${SESSION_COOKIE}=${token}` } }), { params: Promise.resolve({ id }) });
+    const res = await call(gulf.id);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.channel.name).toBe("Gulf page");
+    expect(body.current.impressions).toBe(35);
+    expect(body.series).toHaveLength(2);
+    expect(body.posts.map((p: { title: string }) => p.title).sort()).toEqual(["Boosted post", "Plain"]);
+    expect((await call("nopenopenope1")).status).toBe(404);
+    expect((await call("bad-id")).status).toBe(400);
+  });
+});

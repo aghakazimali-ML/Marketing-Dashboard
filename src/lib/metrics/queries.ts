@@ -256,12 +256,13 @@ function bucketKey(day: Date, grain: SeriesGrain): string {
 export async function getSeries(
   platform: Platform | Platform[],
   range: DateRange,
-  grain: SeriesGrain
+  grain: SeriesGrain,
+  channelId?: string
 ): Promise<SeriesPoint[]> {
   const platforms = Array.isArray(platform) ? platform : [platform];
   const { startDay, endDay } = rangeDays(range);
   const rows = await prisma.channelDailyMetric.findMany({
-    where: { channel: { platform: { in: platforms }, isActive: true }, date: { gte: startDay, lte: endDay } },
+    where: { ...(channelId ? { channelId } : {}), channel: { platform: { in: platforms }, isActive: true }, date: { gte: startDay, lte: endDay } },
     orderBy: { date: "asc" },
     select: { channelId: true, date: true, impressions: true, engagement: true, followers: true },
   });
