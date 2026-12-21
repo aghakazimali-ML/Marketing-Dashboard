@@ -8,6 +8,7 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/states";
 import { ErrorState, LoadingState, useRangeFetch } from "@/components/hooks/use-range-fetch";
 import { useAuth } from "@/components/providers/auth-provider";
+import { PeriodStats } from "@/components/website/period-stats";
 import { formatMetric } from "@/lib/metrics/format";
 import { deltaPct } from "@/lib/metrics/totals";
 import type { WebsiteMetrics } from "@/lib/metrics/queries";
@@ -87,6 +88,7 @@ function WebsiteContent() {
           )}
         </SectionCard>
       </div>
+      <PeriodStats />
     </div>
   );
 }

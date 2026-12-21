@@ -1,0 +1,13 @@
+export const STAT_KINDS = ["SESSIONS_BY_CHANNEL", "NEW_USERS_BY_CHANNEL", "USERS_BY_COUNTRY", "VIEWS_BY_PAGE", "EVENT_COUNT", "KEY_EVENTS", "BOUNCE_RATE"] as const;
+export type StatKind = (typeof STAT_KINDS)[number];
+
+export const STAT_LABEL: Record<StatKind, string> = {
+  SESSIONS_BY_CHANNEL: "Sessions by channel",
+  NEW_USERS_BY_CHANNEL: "New users by channel",
+  USERS_BY_COUNTRY: "Active users by country",
+  VIEWS_BY_PAGE: "Views by page",
+  EVENT_COUNT: "Events",
+  KEY_EVENTS: "Key events",
+  BOUNCE_RATE: "Bounce rate",
+};
+

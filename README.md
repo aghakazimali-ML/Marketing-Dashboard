@@ -144,3 +144,11 @@ Stored: team accounts (scrypt hashes), encrypted channel credentials, daily plat
 ## Licence
 
 Proprietary notice in [LICENSE](LICENSE) (internal use by NETS International): review it before relying on it.
+
+## Google Analytics data
+
+**Add data → Google Analytics** takes the CSV from GA4 *Reports → Reports snapshot → Share → Download file → CSV*.
+Daily active and new users are stored per date (shown on the Website page and filterable by date range; days that already
+hold fetched or hand-entered numbers are kept). Tables GA4 only gives for a whole period (channels, countries, pages,
+events, key events, overall bounce rate) are stored with their period and shown in "Google Analytics period report".
+This export has no per-day sessions, bounce rate or key events; use a GA4 Explore export (Date × metrics) for those.
