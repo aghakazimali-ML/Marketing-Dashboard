@@ -19,9 +19,26 @@ export const YT_KINDS = [
 export type YtKind = (typeof YT_KINDS)[number];
 
 export type VideoRow = { externalId: string; title: string; publishedAt: Date; views: number | null; likes: number | null; shares: number | null; impressions: number | null; ctr: number | null; engagementRate: number | null };
+export type DailyCol = "videoViews" | "watchTimeMin" | "newFollowers" | "likes" | "comments" | "shares" | "avgViewDurSec" | "impressions";
+/** Header of a Totals.csv metric column → the daily column it fills (and how to convert it). */
+const DAILY: Record<string, { col: DailyCol; label: string; mul?: number; time?: boolean; signed?: boolean; int?: boolean }> = {
+  Views: { col: "videoViews", label: "Views", int: true },
+  "Watch time (hours)": { col: "watchTimeMin", label: "Watch time", mul: 60 },
+  Subscribers: { col: "newFollowers", label: "Subscribers", signed: true, int: true },
+  Likes: { col: "likes", label: "Likes", int: true },
+  Comments: { col: "comments", label: "Comments", int: true },
+  Shares: { col: "shares", label: "Shares", int: true },
+  "Average view duration": { col: "avgViewDurSec", label: "Average view duration", time: true },
+  Impressions: { col: "impressions", label: "Impressions", int: true },
+};
+export type DayRow = { date: Date } & Partial<Record<DailyCol, number>>;
+export type BreakdownRow = { date: Date; dimension: "SOURCE" | "COUNTRY"; key: string; value: number };
+
 export type ParsedYoutube = {
   files: { name: string; label: string; rows: number }[];
-  days: { date: Date; videoViews: number }[];
+  days: DayRow[];
+  breakdown: BreakdownRow[];
+  dailyMetrics: string[];
   videos: VideoRow[];
   stats: Partial<Record<YtKind, { key: string; value: number }[]>>;
   periodStart: Date;
@@ -29,7 +46,7 @@ export type ParsedYoutube = {
   warnings: string[];
 };
 
-const wanted = new Set(["table data.csv", "totals.csv"]);
+const wanted = new Set(["table data.csv", "totals.csv", "chart data.csv"]);
 const decoder = new TextDecoder("utf-8");
 
 function readZip(name: string, buf: Uint8Array): Map<string, string> {
@@ -65,12 +82,12 @@ const dur = (s: string | undefined) => {
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
 };
 
-function table(name: string, text: string) {
-  const p = parseCsv(text);
+function table(name: string, text: string, maxRows = MAX_ROWS) {
+  const p = parseCsv(text, 20_000);
   if (p.error) throw new YoutubeError(`${name}: ${p.error}`);
   const [head, ...rows] = p.rows.filter((r) => r.some((c) => c.trim()));
   if (!head) throw new YoutubeError(`${name}: the table is empty.`);
-  if (rows.length > MAX_ROWS) throw new YoutubeError(`${name}: too many rows.`);
+  if (rows.length > maxRows) throw new YoutubeError(`${name}: too many rows.`);
   const header = head.map((h) => h.trim());
   return { header, rows, col: (h: string) => header.indexOf(h) };
 }
@@ -81,7 +98,9 @@ export function parseYoutubeZips(inputs: { name: string; bytes: Uint8Array }[]):
   const stats: ParsedYoutube["stats"] = {};
   const put = (k: YtKind, key: string, value: number | null) => { if (value !== null) (stats[k] ??= []).push({ key, value }); };
   const files: ParsedYoutube["files"] = [];
-  const dayMap = new Map<number, number>();
+  const dayMap = new Map<number, Partial<Record<DailyCol, number>>>();
+  const breakdown: BreakdownRow[] = [];
+  const dailyMetrics = new Set<string>();
   const videos: VideoRow[] = [];
   const seen = new Set<string>();
   const warnings: string[] = [];
@@ -157,34 +176,57 @@ export function parseYoutubeZips(inputs: { name: string; bytes: Uint8Array }[]):
       files.push({ name, label, rows: body.length });
     }
 
-    // Totals.csv: Date + one metric. Only a "Views" one gives daily views.
+    // Totals.csv: Date + one metric (whichever was selected on the chart in Studio).
     const tot = zip.get("totals.csv");
     if (tot) {
       const tt = table(name, tot);
-      const vi = tt.col("Views");
-      if (tt.col("Date") === 0 && vi >= 0) {
+      const meta = DAILY[tt.header[1] ?? ""];
+      if (tt.col("Date") === 0 && meta) {
         if (tt.rows.length > MAX_DAYS) throw new YoutubeError(`${name}: too many days.`);
+        dailyMetrics.add(meta.label);
         for (const r of tt.rows) {
           const m = DATE.exec((r[0] ?? "").trim());
-          const v = num(r[vi]);
-          if (!m || v === null) throw new YoutubeError(`${name}: unexpected daily row "${(r[0] ?? "").slice(0, 30)}".`);
+          const raw = (r[1] ?? "").trim();
+          const v = meta.time ? dur(raw) : /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : null;
+          if (!m || v === null || (!meta.signed && v < 0) || v > 2_000_000_000) throw new YoutubeError(`${name}: unexpected daily row "${(r[0] ?? "").slice(0, 30)}, ${raw.slice(0, 20)}".`);
           const ms = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
           if (new Date(ms).getUTCDate() !== Number(m[3])) throw new YoutubeError(`${name}: invalid date "${m[0]}".`);
-          const prev = dayMap.get(ms);
-          if (prev !== undefined && prev !== Math.round(v)) warnings.push(`${name}: daily views for ${m[0]} differ from another file; the later one is used.`);
-          dayMap.set(ms, Math.round(v));
+          const day = dayMap.get(ms) ?? {};
+          const val = meta.int ? Math.round(v) : v * (meta.mul ?? 1);
+          if (day[meta.col] !== undefined && day[meta.col] !== val) warnings.push(`${name}: ${meta.label} for ${m[0]} differs from another file; the later one is used.`);
+          day[meta.col] = val;
+          dayMap.set(ms, day);
+        }
+      }
+    }
+
+    // Chart data.csv of the Traffic source / Geography reports: views per day per source or country.
+    const chart = zip.get("chart data.csv");
+    if (chart && kind !== "video") {
+      const ct = table(name, chart, 20_000);
+      const dim = kind === "source" ? "SOURCE" : "COUNTRY";
+      const vi = ct.col("Views");
+      if (ct.header[0] === "Date" && ct.header[1] === first && vi >= 0) {
+        if (ct.rows.length > 20_000) throw new YoutubeError(`${name}: too many chart rows.`);
+        for (const r of ct.rows) {
+          const m = DATE.exec((r[0] ?? "").trim());
+          const v = num(r[vi]);
+          const key = (r[1] ?? "").trim().slice(0, 80);
+          if (!m || v === null || !key) throw new YoutubeError(`${name}: unexpected chart row "${(r[0] ?? "").slice(0, 30)}".`);
+          breakdown.push({ date: new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))), dimension: dim, key, value: Math.round(v) });
         }
       }
     }
   }
 
   const times = [...dayMap.keys()].sort((a, b) => a - b);
-  const days = times.map((t) => ({ date: new Date(t), videoViews: dayMap.get(t)! }));
+  const days: DayRow[] = times.map((t) => ({ date: new Date(t), ...dayMap.get(t)! }));
   if (!days.length && !videos.length) throw new YoutubeError("These files hold no daily views and no videos.");
   const pubs = videos.map((v) => v.publishedAt.getTime());
   const periodStart = days[0]?.date ?? new Date(Math.min(...pubs));
   const periodEnd = days.length ? days[days.length - 1].date : new Date(Math.max(...pubs));
   if (videos.some((v) => v.publishedAt > periodEnd)) warnings.push("Some videos show a publish date after the end of the period (scheduled or re-dated); they are kept as exported.");
-  warnings.push("YouTube gives watch time, subscribers and country/source splits only for the whole period, so those are shown as a period report; daily views drive the date picker.");
-  return { files, days, videos, stats, periodStart, periodEnd, warnings };
+  const missing = ["Watch time", "Subscribers", "Likes", "Average view duration"].filter((m) => !dailyMetrics.has(m));
+  if (missing.length) warnings.push(`These files hold daily ${[...dailyMetrics].join(", ") || "numbers"} only. ${missing.join(", ")} are in the period report; export each metric from Studio's chart to get them by day.`);
+  return { files, days, breakdown, dailyMetrics: [...dailyMetrics], videos, stats, periodStart, periodEnd, warnings };
 }

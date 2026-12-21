@@ -8,7 +8,7 @@ const zip = (files: Record<string, string>) => zipSync(Object.fromEntries(Object
 const SRC = zip({
   "Table data.csv": "Traffic source,Views,Watch time (hours),Average view duration,Thumbnail impressions,Thumbnail click-through rate (%)\nTotal,30,5.5,0:00:20,1000,2.5\nYouTube search,20,4,0:01:00,800,3\nShorts feed,10,1.5,0:00:10,,\n",
   "Totals.csv": "Date,Views\n2026-01-01,10\n2026-01-02,20\n",
-  "Chart data.csv": "Date,Traffic source,Views\n2026-01-01,YouTube search,10\n",
+  "Chart data.csv": "Date,Traffic source,Views\n2026-01-01,YouTube search,7\n2026-01-01,Shorts feed,3\n2026-01-02,YouTube search,20\n",
 });
 const VID = zip({
   "Table data.csv": 'Content,Video title,Video publish time,Duration,New viewers,Stayed to watch (%),Subscribers gained,Subscribers lost,Likes,Shares,Views,Watch time (hours),Subscribers,Average view duration,Thumbnail impressions,Thumbnail click-through rate (%)\nTotal,,,,0,34.1,9,2,12,3,30,5.5,7,0:00:20,1000,2.5\nabc_123,"A, B",\"Jan 05, 2026\",120,,,9,2,12,3,30,5.5,7,0:00:20,1000,2.5\n'.replace('"Jan 05, 2026"', '"Jan 5, 2026"'),
@@ -19,6 +19,7 @@ const GEO = zip({ "Table data.csv": "Geography,Views,Watch time (hours),Average 
 beforeEach(async () => {
   await prisma.channelDailyMetric.deleteMany();
   await prisma.websitePeriodStat.deleteMany();
+  await prisma.channelDailyBreakdown.deleteMany();
   await prisma.channel.deleteMany();
 });
 
@@ -48,5 +49,21 @@ describe("YouTube Studio exports", () => {
     expect(rows.map((r) => r.videoViews)).toEqual([10, 99]);
     expect(await prisma.websitePeriodStat.count({ where: { channelId: id, kind: "YT_VIEWS_BY_SOURCE" } })).toBe(2);
     expect(await prisma.postMetrics.count()).toBe(1);
+  });
+
+  it("daily metrics from any Totals header, breakdown rows, date-filtered sums", async () => {
+    const watch = zip({ "Table data.csv": "Geography,Views,Watch time (hours),Average view duration\nTotal,30,5.5,0:00:20\nPK,30,5.5,0:00:20\n", "Totals.csv": "Date,Watch time (hours)\n2026-01-01,1.5\n2026-01-02,2\n",
+      "Chart data.csv": "Date,Geography,Views\n2026-01-01,PK,10\n2026-01-02,PK,20\n" });
+    const subs = zip({ "Table data.csv": "Traffic source,Views\nTotal,1\nDirect,1\n", "Totals.csv": "Date,Subscribers\n2026-01-01,4\n2026-01-02,-1\n" });
+    const p = parseYoutubeZips([{ name: "w.zip", bytes: watch }, { name: "s.zip", bytes: subs }]);
+    expect(p.dailyMetrics.sort()).toEqual(["Subscribers", "Watch time"]);
+    expect(p.days.map((d) => [d.watchTimeMin, d.newFollowers])).toEqual([[90, 4], [120, -1]]);
+    expect(p.breakdown).toHaveLength(2);
+    const done = await importYoutube(parseYoutubeZips([{ name: "a.zip", bytes: SRC }, { name: "w.zip", bytes: watch }]), { newName: "NETS" }, false);
+    await importYoutube(parseYoutubeZips([{ name: "s.zip", bytes: subs }]), { channelId: done.channel.id! }, false);
+    const rows = await prisma.channelDailyMetric.findMany({ where: { channelId: done.channel.id! }, orderBy: { date: "asc" } });
+    expect(rows.map((r) => [r.videoViews, r.watchTimeMin, r.newFollowers])).toEqual([[10, 90, 4], [20, 120, -1]]);
+    const b = await prisma.channelDailyBreakdown.groupBy({ by: ["dimension"], where: { channelId: done.channel.id! }, _count: true });
+    expect(b.map((x) => [x.dimension, x._count]).sort()).toEqual([["COUNTRY", 2], ["SOURCE", 3]]);
   });
 });

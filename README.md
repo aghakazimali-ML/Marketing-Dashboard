@@ -163,3 +163,5 @@ its `..._content_...` and `..._followers_...` files. Each folder becomes its own
 Stored: daily impressions, unique impressions, clicks, reactions, comments, reposts, new followers; every post with its
 lifetime numbers (a boosted post uses LinkedIn's Total row); and the follower breakdown (location, job function,
 seniority, industry, company size) shown on the LinkedIn page. Days already holding fetched or hand-entered numbers are kept.
+
+YouTube exports also fill daily metrics: each Studio zip whose Totals.csv holds a chart metric (Views, Watch time, Subscribers, Likes, Average view duration…) adds that metric by day, and the Traffic source and Geography zips add daily views per source and country, so those tables follow the date picker. Facebook and Instagram cards for likes, comments, shares and saves fall back to lifetime totals of the posts published in the selected period (marked "(posts)").

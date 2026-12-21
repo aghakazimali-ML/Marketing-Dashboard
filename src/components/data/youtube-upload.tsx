@@ -64,7 +64,7 @@ export function YoutubeUpload({ channels, onImported }: { channels: Channel[]; o
   const needName = pageId === NEW && !newName.trim();
 
   return (
-    <SectionCard title="YouTube export" subtitle="In YouTube Studio open Analytics → Advanced mode, pick the dates, choose Content, Traffic source and Geography in turn and use Export current view → CSV. Select the .zip files together.">
+    <SectionCard title="YouTube export" subtitle="In YouTube Studio open Analytics → Advanced mode, pick the dates, choose Content, Traffic source and Geography in turn and use Export current view → CSV. Select the .zip files together. To get watch time, subscribers or likes by day, switch the chart metric in Studio and export again: every export adds its own daily metric.">
       <div className="grid gap-3 sm:grid-cols-2">
         {pages.length > 0 ? (
           <div>

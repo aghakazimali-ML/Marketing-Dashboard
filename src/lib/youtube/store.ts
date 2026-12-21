@@ -10,6 +10,8 @@ export type YoutubeSummary = {
   days: number;
   videos: number;
   totalViews: number;
+  dailyMetrics: string[];
+  breakdownRows: number;
   replacesDays: number;
   keptDays: number;
   warnings: string[];
@@ -43,7 +45,7 @@ export async function importYoutube(parsed: ParsedYoutube, target: { channelId?:
   }
   const summary: YoutubeSummary = {
     channel, files: parsed.files, periodStart: iso(periodStart), periodEnd: iso(periodEnd), days: days.length, videos: videos.length,
-    totalViews: days.reduce((s, d) => s + d.videoViews, 0), replacesDays, keptDays, warnings: [...parsed.warnings], written: false,
+    totalViews: days.reduce((s, d) => s + (d.videoViews ?? 0), 0), dailyMetrics: parsed.dailyMetrics, breakdownRows: parsed.breakdown.length, replacesDays, keptDays, warnings: [...parsed.warnings], written: false,
   };
   if (keptDays) summary.warnings.unshift(`${keptDays} of these days already have fetched or hand-entered numbers; those days keep them.`);
   if (dryRun) return summary;
@@ -57,12 +59,29 @@ export async function importYoutube(parsed: ParsedYoutube, target: { channelId?:
       }
       for (let i = 0; i < days.length; i += CHUNK) {
         const p = days.slice(i, i + CHUNK);
+        const col = <K extends keyof (typeof p)[number]>(k: K) => p.map((x) => (x[k] as number | undefined) ?? null);
         await tx.$executeRaw`
-          INSERT INTO "ChannelDailyMetric" ("id", "channelId", "date", "videoViews", "source", "fetchedAt")
-          SELECT gen_random_uuid()::text, ${channelId}, t.d, t.v, 'import', now()
-          FROM unnest(${p.map((x) => x.date)}::timestamp[], ${p.map((x) => x.videoViews)}::int[]) AS t(d, v)
-          ON CONFLICT ("channelId", "date") DO UPDATE SET "videoViews" = EXCLUDED."videoViews", "fetchedAt" = now()
+          INSERT INTO "ChannelDailyMetric" ("id", "channelId", "date", "videoViews", "watchTimeMin", "newFollowers", "likes", "comments", "shares", "avgViewDurSec", "impressions", "source", "fetchedAt")
+          SELECT gen_random_uuid()::text, ${channelId}, t.d, t.vv, t.wt, t.nf, t.li, t.co, t.sh, t.av, t.im, 'import', now()
+          FROM unnest(${p.map((x) => x.date)}::timestamp[], ${col("videoViews")}::int[], ${col("watchTimeMin")}::float8[], ${col("newFollowers")}::int[], ${col("likes")}::int[],
+            ${col("comments")}::int[], ${col("shares")}::int[], ${col("avgViewDurSec")}::float8[], ${col("impressions")}::int[]) AS t(d, vv, wt, nf, li, co, sh, av, im)
+          ON CONFLICT ("channelId", "date") DO UPDATE SET
+            "videoViews" = COALESCE(EXCLUDED."videoViews", "ChannelDailyMetric"."videoViews"),
+            "watchTimeMin" = COALESCE(EXCLUDED."watchTimeMin", "ChannelDailyMetric"."watchTimeMin"),
+            "newFollowers" = COALESCE(EXCLUDED."newFollowers", "ChannelDailyMetric"."newFollowers"),
+            "likes" = COALESCE(EXCLUDED."likes", "ChannelDailyMetric"."likes"),
+            "comments" = COALESCE(EXCLUDED."comments", "ChannelDailyMetric"."comments"),
+            "shares" = COALESCE(EXCLUDED."shares", "ChannelDailyMetric"."shares"),
+            "avgViewDurSec" = COALESCE(EXCLUDED."avgViewDurSec", "ChannelDailyMetric"."avgViewDurSec"),
+            "impressions" = COALESCE(EXCLUDED."impressions", "ChannelDailyMetric"."impressions"),
+            "fetchedAt" = now()
           WHERE "ChannelDailyMetric"."source" = 'import'`;
+      }
+      for (const dim of ["SOURCE", "COUNTRY"] as const) {
+        const rows = parsed.breakdown.filter((b) => b.dimension === dim);
+        if (!rows.length) continue;
+        await tx.channelDailyBreakdown.deleteMany({ where: { channelId, dimension: dim, date: { gte: periodStart, lte: periodEnd }, source: "import" } });
+        for (let i = 0; i < rows.length; i += 2000) await tx.channelDailyBreakdown.createMany({ data: rows.slice(i, i + 2000).map((r) => ({ channelId: channelId!, dimension: dim, date: r.date, key: r.key, value: r.value })), skipDuplicates: true });
       }
       for (let i = 0; i < videos.length; i += CHUNK) {
         const part = videos.slice(i, i + CHUNK);
