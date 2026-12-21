@@ -36,7 +36,7 @@ export function decodeText(bytes: Uint8Array): string {
   return new TextDecoder("utf-8").decode(bytes);
 }
 
-export type PostRow = { externalId: string; title: string; content: string; permalink: string | null; publishedAt: Date; postType: string; views: number | null; reach: number | null; likes: number | null; comments: number | null; shares: number | null; clicks: number | null; engagementRate: number | null; ctr: number | null };
+export type PostRow = { externalId: string; title: string; content: string; permalink: string | null; publishedAt: Date; postType: string; views: number | null; reach: number | null; likes: number | null; comments: number | null; shares: number | null; saves: number | null; clicks: number | null; engagementRate: number | null; ctr: number | null };
 
 export type ParsedFacebook = {
   posts: PostRow[];
@@ -70,7 +70,7 @@ const num = (s: string | undefined) => {
 const pct = (a: number | null, b: number | null) => (a !== null && b ? Math.round((a / b) * 10000) / 100 : null);
 
 /** Meta Business Suite "Content" export: one row per post, lifetime counters. */
-function parsePosts(name: string, rows: string[][]): PostRow[] {
+function parsePosts(name: string, rows: string[][], skipped: string[]): PostRow[] {
   const head = rows[0].map((h) => h.trim());
   const col = (h: string) => head.indexOf(h);
   const need = ["Post ID", "Publish time", "Views"];
@@ -80,7 +80,17 @@ function parsePosts(name: string, rows: string[][]): PostRow[] {
   const get = (r: string[], ...hs: string[]) => { const h = hs.find((x) => col(x) >= 0); return h ? r[col(h)] : undefined; };
   const out: PostRow[] = [];
   const seen = new Set<string>();
-  for (const r of body) {
+  // Instagram exports can include posts of other accounts (collabs); keep the account with the most posts.
+  const acct = col("Account username");
+  let keep = body;
+  if (acct >= 0) {
+    const counts = new Map<string, number>();
+    for (const r of body) counts.set((r[acct] ?? "").trim(), (counts.get((r[acct] ?? "").trim()) ?? 0) + 1);
+    const main = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+    keep = body.filter((r) => (r[acct] ?? "").trim() === main);
+    if (keep.length < body.length) skipped.push(`${body.length - keep.length} post${body.length - keep.length === 1 ? "" : "s"} from other accounts (${[...counts.keys()].filter((k) => k !== main).join(", ")}) were left out.`);
+  }
+  for (const r of keep) {
     const id = (get(r, "Post ID") ?? "").trim();
     const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?: (\d{1,2}):(\d{2}))?$/.exec((get(r, "Publish time") ?? "").trim());
     if (!/^[A-Za-z0-9_-]{1,60}$/.test(id) || !m) throw new FacebookError(`${name}: unexpected row "${id.slice(0, 30)}" (expected a post ID and a MM/DD/YYYY publish time).`);
@@ -89,8 +99,8 @@ function parsePosts(name: string, rows: string[][]): PostRow[] {
     const publishedAt = new Date(Date.UTC(Number(m[3]), Number(m[1]) - 1, Number(m[2]), Number(m[4] ?? 0), Number(m[5] ?? 0)));
     if (Number.isNaN(publishedAt.getTime())) throw new FacebookError(`${name}: invalid date "${m[0]}".`);
     const permalink = (get(r, "Permalink") ?? "").trim();
-    const kind = (get(r, "Post type", "Media type") ?? "").trim().toLowerCase();
-    const postType = kind === "photos" || kind === "image" ? "photo" : kind === "links" ? "link" : kind === "videos" || kind === "live" ? (permalink.includes("/reel") ? "reel" : "video") : "post";
+    const kind = (get(r, "Post type", "Media type") ?? "").trim().toLowerCase().replace(/^ig /, "");
+    const postType = kind === "photos" || kind === "image" ? "photo" : kind === "reel" ? "reel" : kind === "carousel" ? "carousel" : kind === "links" ? "link" : kind === "videos" || kind === "live" ? (permalink.includes("/reel") ? "reel" : "video") : "post";
     const desc = (get(r, "Description") ?? "").trim();
     const title = ((get(r, "Title") ?? "").trim() || desc).split("\n")[0].slice(0, 140);
     const views = num(get(r, "Views"));
@@ -98,8 +108,9 @@ function parsePosts(name: string, rows: string[][]): PostRow[] {
     const comments = num(get(r, "Comments"));
     const shares = num(get(r, "Shares"));
     const clicks = num(get(r, "Total clicks", "Link clicks"));
-    const interactions = num(get(r, "Reactions, comments and shares", "Interactions")) ?? (likes ?? 0) + (comments ?? 0) + (shares ?? 0);
-    out.push({ externalId: id, title, content: desc.slice(0, 3000), permalink: /^https:\/\//.test(permalink) ? permalink.slice(0, 500) : null, publishedAt, postType, views, reach: num(get(r, "Viewers", "Reach")), likes, comments, shares, clicks, engagementRate: pct(interactions, views), ctr: pct(clicks, views) });
+    const saves = num(get(r, "Saves"));
+    const interactions = num(get(r, "Reactions, comments and shares", "Interactions")) ?? (likes ?? 0) + (comments ?? 0) + (shares ?? 0) + (saves ?? 0);
+    out.push({ externalId: id, title, content: desc.slice(0, 3000), permalink: /^https:\/\//.test(permalink) ? permalink.slice(0, 500) : null, publishedAt, postType, views, reach: num(get(r, "Viewers", "Reach")), likes, comments, shares, saves, clicks, engagementRate: pct(interactions, views), ctr: pct(clicks, views) });
   }
   if (!out.length) throw new FacebookError(`${name}: no posts found.`);
   return out;
@@ -113,6 +124,7 @@ export function parseFacebookCsvs(inputs: { name: string; text: string }[]): Par
   let negatives = 0;
   const files: ParsedFacebook["files"] = [];
   const posts = new Map<string, PostRow>();
+  const postWarnings: string[] = [];
   let asOf: Date | null = null;
 
   for (const { name, text } of inputs) {
@@ -120,7 +132,7 @@ export function parseFacebookCsvs(inputs: { name: string; text: string }[]): Par
     if (parsed.error) throw new FacebookError(`${name}: ${parsed.error}`);
     const rows = parsed.rows.filter((r) => r.some((c) => c.trim()) && !/^sep=/i.test(r[0] ?? ""));
     if ((rows[0]?.[0] ?? "").trim() === "Post ID") {
-      const got = parsePosts(name, rows);
+      const got = parsePosts(name, rows, postWarnings);
       for (const p of got) posts.set(p.externalId, p);
       asOf = fileEnd(name) ?? asOf;
       files.push({ name, label: "Posts", days: 0, total: got.length });
@@ -174,6 +186,7 @@ export function parseFacebookCsvs(inputs: { name: string; text: string }[]): Par
   const span = times.length ? Math.round((times[times.length - 1] - times[0]) / 86_400_000) + 1 : 0;
   if (days.length < span) warnings.push(`Only ${days.length} of the ${span} days in this period have values.`);
   if (days.length) warnings.push("Meta exports one number per day for each metric; there is no running follower total in these files, so Followers stays empty.");
+  warnings.push(...postWarnings);
   if (postList.length) warnings.push("Post numbers are Meta's lifetime totals for each post, stored as of the end of the exported range.");
   const first = days[0]?.date ?? postList[0].publishedAt;
   const last = days.length ? days[days.length - 1].date : postList[postList.length - 1].publishedAt;

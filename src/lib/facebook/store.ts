@@ -81,7 +81,7 @@ export async function importFacebook(parsed: ParsedFacebook, target: { channelId
         await tx.postMetrics.createMany({
           data: part.flatMap((p) => {
             const postId = byExt.get(p.externalId);
-            return postId ? [{ postId, date: parsed.asOf, impressions: p.views, views: p.views, reach: p.reach, clicks: p.clicks, likes: p.likes, comments: p.comments, shares: p.shares, engagementRate: p.engagementRate, ctr: p.ctr }] : [];
+            return postId ? [{ postId, date: parsed.asOf, impressions: p.views, views: p.views, reach: p.reach, clicks: p.clicks, likes: p.likes, comments: p.comments, shares: p.shares, saves: p.saves, engagementRate: p.engagementRate, ctr: p.ctr }] : [];
           }),
         });
       }

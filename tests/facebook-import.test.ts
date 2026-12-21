@@ -82,4 +82,12 @@ describe("Facebook daily exports", () => {
     expect(only.days).toHaveLength(0);
     expect((await importFacebook(only, { channelId: done.channel.id! }, true)).posts).toBe(2);
   });
+
+  it("Instagram content export: IG types, saves, other accounts left out", () => {
+    const text = `Post ID,Account username,Description,Publish time,Permalink,Post type,Views,Reach,Likes,Shares,Comments,Saves\n1,nets,Hi,01/02/2026 10:00,https://www.instagram.com/reel/a/,IG reel,100,50,4,1,0,5\n2,nets,Yo,01/03/2026 10:00,,IG carousel,10,5,0,0,0,0\n3,other,Nope,01/04/2026 10:00,,IG image,10,5,0,0,0,0\n`;
+    const p = parseFacebookCsvs([{ name: "Jan-01-2026_Dec-21-2026_1_ins.csv", text }]);
+    expect(p.posts.map((x) => [x.externalId, x.postType])).toEqual([["1", "reel"], ["2", "carousel"]]);
+    expect(p.posts[0]).toMatchObject({ saves: 5, likes: 4, engagementRate: 10 });
+    expect(p.warnings.join(" ")).toMatch(/other accounts \(other\)/);
+  });
 });
