@@ -82,18 +82,24 @@ export function parseAnalyticsCsv(text: string): ParsedAnalytics {
     const h0 = header[0]?.trim() ?? "";
     const h1 = header[1]?.trim() ?? "";
 
-    const sumTable = (kind: StatKind) => {
+    /** Read column `valueCol` of this section as a table of key → number. Sums repeated keys, or keeps the first (averages). */
+    const readTable = (kind: StatKind, valueCol: number, mode: "sum" | "first" = "sum") => {
       if (!start || !end) throw new AnalyticsError(`The "${h0}" table has no start and end date.`);
       anyPeriod ??= { start, end };
       const acc = new Map<string, number>();
       for (const r of rows) {
         const key = (r[0] ?? "").trim().slice(0, 300);
-        const v = num(r[1]);
+        const v = num(r[valueCol]);
         if (!key || v === null || v < 0) continue;
-        acc.set(key, (acc.get(key) ?? 0) + v);
+        acc.set(key, mode === "sum" ? (acc.get(key) ?? 0) + v : (acc.get(key) ?? v));
       }
       if (acc.size) stats[kind] = [...acc].map(([key, value]) => ({ key, value }));
-      return { start, end };
+    };
+    const sumTable = (kind: StatKind) => readTable(kind, 1);
+    /** Extra columns that the fuller "Pages and screens" / "Events" reports add next to the first one. */
+    const extra = (kind: StatKind, name: string, mode: "sum" | "first" = "sum") => {
+      const c = header.findIndex((x) => x.trim().toLowerCase() === name.toLowerCase());
+      if (c > 1) readTable(kind, c, mode);
     };
 
     if (h0 === "Bounce rate" && !h1) {
@@ -119,8 +125,16 @@ export function parseAnalyticsCsv(text: string): ParsedAnalytics {
     } else if (h0.startsWith("Session primary channel group") && h1 === "Sessions") sumTable("SESSIONS_BY_CHANNEL");
     else if (h0.startsWith("First user primary channel group") && h1 === "New users") sumTable("NEW_USERS_BY_CHANNEL");
     else if (h0 === "Country ID" && h1 === "Active users") sumTable("USERS_BY_COUNTRY");
-    else if (h0 === "Page title and screen class" && h1 === "Views") sumTable("VIEWS_BY_PAGE");
-    else if (h0 === "Event name" && h1 === "Event count") sumTable("EVENT_COUNT");
+    else if (h0 === "Page title and screen class" && h1 === "Views") {
+      sumTable("VIEWS_BY_PAGE");
+      extra("PAGE_USERS", "Active users");
+      extra("PAGE_KEY_EVENTS", "Key events");
+      extra("PAGE_ENGAGEMENT_SEC", "Average online active user engagement time", "first");
+    }
+    else if (h0 === "Event name" && h1 === "Event count") {
+      sumTable("EVENT_COUNT");
+      extra("EVENT_USERS", "Total users");
+    }
     else if (h0 === "Event name" && h1 === "Key events") sumTable("KEY_EVENTS");
     else if (h0) ignored.add(h1 && h0 !== "Date" ? `${h0} → ${h1}` : h0);
   }

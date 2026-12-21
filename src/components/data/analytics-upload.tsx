@@ -90,7 +90,7 @@ export function AnalyticsUpload({ channels, onImported }: { channels: Channel[];
         <div className="mt-4 space-y-2">
           <Notice tone={summary.written ? "ok" : "info"}>
             {summary.written ? "Imported. " : "Looks good. "}
-            <strong>{summary.periodStart}</strong> to <strong>{summary.periodEnd}</strong> · {summary.days} days of users ({fmtNum(summary.totals.users)} active-user days, {fmtNum(summary.totals.newUsers)} new users)
+            <strong>{summary.periodStart}</strong> to <strong>{summary.periodEnd}</strong> {summary.days ? ` · ${summary.days} days of users (${fmtNum(summary.totals.users)} active-user days, ${fmtNum(summary.totals.newUsers)} new users)` : " · period tables only"}
           </Notice>
           <p className="text-xs text-muted">
             Also found: {(Object.entries(summary.tables) as [StatKind, number][]).map(([k, n]) => `${STAT_LABEL[k]} (${fmtNum(n)})`).join(", ") || "no period tables"}.

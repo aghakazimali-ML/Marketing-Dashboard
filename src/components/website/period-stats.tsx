@@ -15,14 +15,34 @@ type Payload = {
   channelName: string | null;
 };
 
-const TABLES: { kind: StatKind; first: string; hint: string }[] = [
-  { kind: "SESSIONS_BY_CHANNEL", first: "Channel", hint: "Sessions by default channel group" },
-  { kind: "NEW_USERS_BY_CHANNEL", first: "Channel", hint: "How new users first found you" },
-  { kind: "USERS_BY_COUNTRY", first: "Country", hint: "Active users by country code" },
-  { kind: "VIEWS_BY_PAGE", first: "Page", hint: "Most viewed pages" },
-  { kind: "EVENT_COUNT", first: "Event", hint: "Every GA4 event" },
-  { kind: "KEY_EVENTS", first: "Key event", hint: "Events marked as key events" },
+type Table = { id: string; title: string; hint: string; first: string; cols: { kind: StatKind; header: string; format?: "duration" }[] };
+const TABLES: Table[] = [
+  { id: "sessions", title: STAT_LABEL.SESSIONS_BY_CHANNEL, hint: "Sessions by default channel group", first: "Channel", cols: [{ kind: "SESSIONS_BY_CHANNEL", header: "Sessions" }] },
+  { id: "newusers", title: STAT_LABEL.NEW_USERS_BY_CHANNEL, hint: "How new users first found you", first: "Channel", cols: [{ kind: "NEW_USERS_BY_CHANNEL", header: "New users" }] },
+  { id: "country", title: STAT_LABEL.USERS_BY_COUNTRY, hint: "Active users by country code", first: "Country", cols: [{ kind: "USERS_BY_COUNTRY", header: "Users" }] },
+  {
+    id: "pages",
+    title: "Pages",
+    hint: "Most viewed pages",
+    first: "Page",
+    cols: [
+      { kind: "VIEWS_BY_PAGE", header: "Views" },
+      { kind: "PAGE_USERS", header: "Users" },
+      { kind: "PAGE_KEY_EVENTS", header: "Key events" },
+      { kind: "PAGE_ENGAGEMENT_SEC", header: "Avg. engagement", format: "duration" },
+    ],
+  },
+  { id: "events", title: "Events", hint: "Every GA4 event", first: "Event", cols: [{ kind: "EVENT_COUNT", header: "Count" }, { kind: "EVENT_USERS", header: "Users" }] },
+  { id: "key", title: STAT_LABEL.KEY_EVENTS, hint: "Events marked as key events", first: "Key event", cols: [{ kind: "KEY_EVENTS", header: "Count" }] },
 ];
+
+type Merged = { key: string; v: (number | null)[] };
+function merge(t: Table, stats: Payload["stats"]): Merged[] {
+  const lead = stats[t.cols[0].kind];
+  if (!lead?.length) return [];
+  const maps = t.cols.map((c) => new Map((stats[c.kind] ?? []).map((r) => [r.key, r.value])));
+  return lead.map((r) => ({ key: r.key, v: maps.map((m, i) => (i === 0 ? r.value : (m.get(r.key) ?? null))) }));
+}
 
 /** GA4 tables that Google only exports for a whole period. Shown with their own period, not the date picker's. */
 export function PeriodStats() {
@@ -44,9 +64,16 @@ export function PeriodStats() {
   if (failed || !data || !data.selected) return null;
   const sel = `${data.selected.start}_${data.selected.end}`;
   const bounce = data.stats.BOUNCE_RATE?.[0]?.value ?? null;
-  const cols = (first: string): Column<Row>[] => [
-    { key: "key", header: first, render: (r) => <span className="font-medium">{r.key}</span> },
-    { key: "value", header: "Total", align: "right", sortable: true, sortValue: (r) => r.value, render: (r) => formatMetric(r.value) },
+  const colsFor = (t: Table): Column<Merged>[] => [
+    { key: "key", header: t.first, render: (r) => <span title={r.key} className="block max-w-[14rem] truncate font-medium sm:max-w-sm">{r.key}</span> },
+    ...t.cols.map((c, i): Column<Merged> => ({
+      key: c.kind,
+      header: c.header,
+      align: "right",
+      sortable: true,
+      sortValue: (r) => r.v[i],
+      render: (r) => (r.v[i] === null ? "—" : c.format === "duration" ? formatMetric(r.v[i], "duration") : formatMetric(r.v[i])),
+    })),
   ];
 
   return (
@@ -64,10 +91,10 @@ export function PeriodStats() {
         </div>
       ) : null}
       <div className="grid gap-6 lg:grid-cols-2">
-        {TABLES.filter((t) => data.stats[t.kind]?.length).map((t) => (
-          <div key={t.kind}>
-            <h3 className="mb-2 text-sm font-semibold text-ink">{STAT_LABEL[t.kind]} <span className="font-normal text-muted">· {t.hint}</span></h3>
-            <DataTable columns={cols(t.first)} rows={data.stats[t.kind]!} rowKey={(r) => r.key} caption={STAT_LABEL[t.kind]} pageSize={10} />
+        {TABLES.map((t) => ({ t, rows: merge(t, data.stats) })).filter((x) => x.rows.length).map(({ t, rows }) => (
+          <div key={t.id} className={t.cols.length > 2 ? "lg:col-span-2" : undefined}>
+            <h3 className="mb-2 text-sm font-semibold text-ink">{t.title} <span className="font-normal text-muted">· {t.hint}</span></h3>
+            <DataTable columns={colsFor(t)} rows={rows} rowKey={(r) => r.key} caption={t.title} pageSize={10} />
           </div>
         ))}
       </div>

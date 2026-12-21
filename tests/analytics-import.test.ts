@@ -30,6 +30,18 @@ describe("GA4 reports snapshot", () => {
     expect(p.stats.VIEWS_BY_PAGE?.map((r) => r.key)).toEqual(["Home, NETS", "Jobs"]);
     expect(p.warnings.join(" ")).toMatch(/Not stored/);
   });
+  it("reads the fuller Pages and Events reports with their extra columns", () => {
+    const hdr = "# Pages and screens: Page title and screen class\n# Property: x.test\n# ----\n#\n# All Users\n" + P;
+    const pages = parseAnalyticsCsv(hdr + "Page title and screen class,Views,Active users,Online active user views,Average online active user engagement time,Event count,Key events,Total revenue\nHome,100,60,1.6,30.5,300,7,0\nJobs,50,40,1.2,12,90,2,0\n");
+    expect(pages.days).toHaveLength(0);
+    expect(pages.stats.VIEWS_BY_PAGE).toEqual([{ key: "Home", value: 100 }, { key: "Jobs", value: 50 }]);
+    expect(pages.stats.PAGE_USERS?.[0]).toEqual({ key: "Home", value: 60 });
+    expect(pages.stats.PAGE_KEY_EVENTS?.[1]).toEqual({ key: "Jobs", value: 2 });
+    expect(pages.stats.PAGE_ENGAGEMENT_SEC?.[0].value).toBe(30.5);
+    const ev = parseAnalyticsCsv(hdr + "Event name,Event count,Total users,Event count per active user,Total revenue\npage_view,127,66,1.9,0\n");
+    expect(ev.stats.EVENT_COUNT).toEqual([{ key: "page_view", value: 127 }]);
+    expect(ev.stats.EVENT_USERS).toEqual([{ key: "page_view", value: 66 }]);
+  });
   it("refuses other files and bad values", () => {
     expect(() => parseAnalyticsCsv("a,b\n1,2\n")).toThrow(AnalyticsError);
     expect(() => parseAnalyticsCsv(CSV.replace("0003,40", "0009,40"))).toThrow(/past the end/);
