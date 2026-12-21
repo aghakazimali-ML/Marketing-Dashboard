@@ -17,18 +17,20 @@ export type FacebookSummary = {
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const CHUNK = 500;
 
-export async function importFacebook(parsed: ParsedFacebook, target: { channelId?: string; newName?: string }, dryRun: boolean): Promise<FacebookSummary> {
+export type MetaPlatform = "FACEBOOK" | "INSTAGRAM";
+
+export async function importFacebook(parsed: ParsedFacebook, target: { channelId?: string; newName?: string }, dryRun: boolean, platform: MetaPlatform = "FACEBOOK"): Promise<FacebookSummary> {
   let channel: FacebookSummary["channel"];
   if (target.channelId) {
     const ch = await prisma.channel.findUnique({ where: { id: target.channelId }, select: { id: true, name: true, platform: true } });
     if (!ch) throw new ManualError("That page no longer exists.");
-    if (ch.platform !== "FACEBOOK") throw new ManualError("Choose a Facebook page.");
+    if (ch.platform !== platform) throw new ManualError(`Choose a${platform === "FACEBOOK" ? " Facebook page" : "n Instagram account"}.`);
     channel = { id: ch.id, name: ch.name, created: false };
   } else {
     const name = (target.newName ?? "").trim();
-    if (!name) throw new ManualError("Choose a Facebook page, or enter a name to create one.");
+    if (!name) throw new ManualError(`Choose ${platform === "FACEBOOK" ? "a Facebook page" : "an Instagram account"}, or enter a name to create one.`);
     if (name.length > 120) throw new ManualError("The page name is too long.");
-    const existing = await prisma.channel.findFirst({ where: { platform: "FACEBOOK", name }, select: { id: true } });
+    const existing = await prisma.channel.findFirst({ where: { platform, name }, select: { id: true } });
     channel = { id: existing?.id ?? null, name, created: !existing };
   }
 
@@ -58,7 +60,7 @@ export async function importFacebook(parsed: ParsedFacebook, target: { channelId
     async (tx) => {
       let channelId = channel.id;
       if (!channelId) {
-        channelId = (await tx.channel.create({ data: { platform: "FACEBOOK", name: channel.name, isActive: true, notes: "facebook-import" }, select: { id: true } })).id;
+        channelId = (await tx.channel.create({ data: { platform, name: channel.name, isActive: true, notes: `${platform.toLowerCase()}-import` }, select: { id: true } })).id;
         summary.channel = { id: channelId, name: channel.name, created: true };
       }
       for (let i = 0; i < days.length; i += CHUNK) {

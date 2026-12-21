@@ -51,4 +51,19 @@ describe("Facebook daily exports", () => {
     expect(rows.map((r) => r.impressions)).toEqual([100, 7, 300]);
     expect(rows[0]).toMatchObject({ newFollowers: 1, engagement: null, source: "import" });
   });
+
+  it("Instagram: own titles, sparse follows count as 0, negatives clamp to 0, stored under an Instagram account", async () => {
+    const parsed = parseFacebookCsvs([
+      { name: "Visits.csv", text: f("Instagram profile visits", "2026-01-01 4;2026-01-02 5;2026-01-03 6") },
+      { name: "Follows.csv", text: f("Instagram follows", "2026-01-02 2") },
+      { name: "Interactions.csv", text: f("Content interactions", "2026-01-01 3;2026-01-02 -1;2026-01-03 0") },
+      { name: "Reach.csv", text: f("Reach", "2026-01-01 50;2026-01-02 60;2026-01-03 70") },
+    ]);
+    expect(parsed.days.map((d) => d.newFollowers)).toEqual([null, 2, 0]);
+    expect(parsed.days.map((d) => d.engagement)).toEqual([3, 0, 0]);
+    expect(parsed.warnings.join(" ")).toMatch(/negative/);
+    const done = await importFacebook(parsed, { newName: "NETS Instagram" }, false, "INSTAGRAM");
+    expect((await prisma.channel.findUniqueOrThrow({ where: { id: done.channel.id! } })).platform).toBe("INSTAGRAM");
+    await expect(importFacebook(parsed, { channelId: done.channel.id! }, true, "FACEBOOK")).rejects.toThrow(/Facebook page/);
+  });
 });

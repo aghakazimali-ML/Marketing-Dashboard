@@ -22,12 +22,13 @@ export async function POST(req: NextRequest) {
     const channelId = typeof rawId === "string" && rawId ? idSchema.safeParse(rawId) : null;
     if (channelId && !channelId.success) return bad("Invalid page.");
     const newName = typeof form?.get("newName") === "string" ? (form!.get("newName") as string) : undefined;
+    const platform = form?.get("platform") === "INSTAGRAM" ? "INSTAGRAM" : "FACEBOOK";
     const dryRun = form?.get("dryRun") !== "false";
     try {
       const parsed = parseFacebookCsvs(await Promise.all(files.map(async (f) => ({ name: f.name.slice(0, 80), text: decodeText(new Uint8Array(await f.arrayBuffer())) }))));
-      const summary = await importFacebook(parsed, { channelId: channelId?.data, newName }, dryRun);
+      const summary = await importFacebook(parsed, { channelId: channelId?.data, newName }, dryRun, platform);
       if (summary.written) {
-        await audit("data.imported", { req, actor: g.session, target: `facebook ${summary.periodStart}..${summary.periodEnd}`, meta: { days: summary.days, files: summary.files.map((f) => f.label), channel: summary.channel.name } });
+        await audit("data.imported", { req, actor: g.session, target: `${platform.toLowerCase()} ${summary.periodStart}..${summary.periodEnd}`, meta: { days: summary.days, files: summary.files.map((f) => f.label), channel: summary.channel.name } });
       }
       return NextResponse.json(summary);
     } catch (e) {

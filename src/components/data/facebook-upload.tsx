@@ -8,8 +8,10 @@ import { Notice, TextField, ghostBtn, labelClass, primaryBtn, fmtNum, type Chann
 
 const NEW = "__new__";
 
-export function FacebookUpload({ channels, onImported }: { channels: Channel[]; onImported: () => void }) {
-  const pages = channels.filter((c) => c.platform === "FACEBOOK");
+export function FacebookUpload({ channels, onImported, platform = "FACEBOOK" }: { channels: Channel[]; onImported: () => void; platform?: "FACEBOOK" | "INSTAGRAM" }) {
+  const ig = platform === "INSTAGRAM";
+  const noun = ig ? "Instagram" : "Facebook";
+  const pages = channels.filter((c) => c.platform === platform);
   const [pageId, setPageId] = useState(pages[0]?.id ?? NEW);
   const [newName, setNewName] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -22,6 +24,7 @@ export function FacebookUpload({ channels, onImported }: { channels: Channel[]; 
     const form = new FormData();
     for (const f of fs) form.append("files", f);
     form.append("dryRun", String(dryRun));
+    form.append("platform", platform);
     if (pageId === NEW) form.append("newName", newName);
     else form.append("channelId", pageId);
     const res = await fetch("/api/manual/facebook", { method: "POST", body: form, credentials: "same-origin" });
@@ -52,7 +55,7 @@ export function FacebookUpload({ channels, onImported }: { channels: Channel[]; 
       const done = await send(files, false);
       setSummary(done);
       setFiles([]);
-      toast.push({ kind: "success", title: "Facebook data imported", body: `${done.days} days, ${done.periodStart} to ${done.periodEnd}.` });
+      toast.push({ kind: "success", title: `${noun} data imported`, body: `${done.days} days, ${done.periodStart} to ${done.periodEnd}.` });
       onImported();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Import failed.");
@@ -64,18 +67,18 @@ export function FacebookUpload({ channels, onImported }: { channels: Channel[]; 
   const needName = pageId === NEW && !newName.trim();
 
   return (
-    <SectionCard title="Facebook export" subtitle="In Meta Business Suite open Insights, pick the dates, and export each metric as .csv (Views, Visits, Link clicks, Follows, Interactions). Select all the files together.">
+    <SectionCard title={`${noun} export`} subtitle={`In Meta Business Suite open Insights, pick the dates, and export each metric as .csv (Views, ${ig ? "Reach, " : ""}Visits, Link clicks, Follows, Interactions). Select all the files together.`}>
       <div className="grid gap-3 sm:grid-cols-2">
         {pages.length > 0 ? (
           <div>
-            <label htmlFor="fb-page" className={labelClass}>Facebook page</label>
+            <label htmlFor="fb-page" className={labelClass}>{ig ? "Instagram account" : "Facebook page"}</label>
             <select id="fb-page" value={pageId} onChange={(e) => { setPageId(e.target.value); setSummary(null); }} className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink">
               {pages.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              <option value={NEW}>New page…</option>
+              <option value={NEW}>{ig ? "New account…" : "New page…"}</option>
             </select>
           </div>
         ) : null}
-        {pageId === NEW ? <TextField label="Page name" value={newName} onChange={setNewName} placeholder="NETS International" /> : null}
+        {pageId === NEW ? <TextField label={ig ? "Account name" : "Page name"} value={newName} onChange={setNewName} placeholder="NETS International" /> : null}
       </div>
 
       <div className="mt-4">

@@ -15,10 +15,13 @@ export const COLUMNS: DayColumn[] = ["impressions", "profileVisits", "clicks", "
 const TITLES: Record<string, { col: DayColumn; label: string }> = {
   views: { col: "impressions", label: "Views" },
   "facebook visits": { col: "profileVisits", label: "Page visits" },
+  "instagram profile visits": { col: "profileVisits", label: "Profile visits" },
   visits: { col: "profileVisits", label: "Page visits" },
   "facebook link clicks": { col: "clicks", label: "Link clicks" },
+  "instagram link clicks": { col: "clicks", label: "Link clicks" },
   "link clicks": { col: "clicks", label: "Link clicks" },
   "facebook follows": { col: "newFollowers", label: "New follows" },
+  "instagram follows": { col: "newFollowers", label: "New follows" },
   follows: { col: "newFollowers", label: "New follows" },
   "content interactions": { col: "engagement", label: "Content interactions" },
   interactions: { col: "engagement", label: "Content interactions" },
@@ -47,6 +50,7 @@ export function parseFacebookCsvs(inputs: { name: string; text: string }[]): Par
   if (inputs.length > MAX_FACEBOOK_FILES) throw new FacebookError(`Upload at most ${MAX_FACEBOOK_FILES} files at once.`);
   const byDate = new Map<number, Record<DayColumn, number | null>>();
   const seen = new Set<DayColumn>();
+  let negatives = 0;
   const files: ParsedFacebook["files"] = [];
 
   for (const { name, text } of inputs) {
@@ -66,12 +70,16 @@ export function parseFacebookCsvs(inputs: { name: string; text: string }[]): Par
     for (const r of data) {
       const m = DATE.exec((r[0] ?? "").trim());
       const raw = (r[1] ?? "").trim();
-      if (!m || !/^\d+$/.test(raw)) throw new FacebookError(`${name}: unexpected row "${(r[0] ?? "").slice(0, 30)}, ${raw.slice(0, 20)}".`);
+      if (!m || !/^-?\d+$/.test(raw)) throw new FacebookError(`${name}: unexpected row "${(r[0] ?? "").slice(0, 30)}, ${raw.slice(0, 20)}".`);
       const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
       if (Number.isNaN(t) || new Date(t).getUTCDate() !== Number(m[3])) throw new FacebookError(`${name}: invalid date "${m[0]}".`);
       if (own.has(t)) throw new FacebookError(`${name}: ${m[0].slice(0, 10)} appears twice.`);
       own.add(t);
-      const v = Number(raw);
+      let v = Number(raw);
+      if (v < 0) {
+        negatives++;
+        v = 0;
+      }
       if (v > 2_000_000_000) throw new FacebookError(`${name}: a value is too large.`);
       total += v;
       const day = byDate.get(t) ?? { impressions: null, profileVisits: null, clicks: null, newFollowers: null, engagement: null, reach: null };
@@ -83,8 +91,16 @@ export function parseFacebookCsvs(inputs: { name: string; text: string }[]): Par
   }
 
   const times = [...byDate.keys()].sort((a, b) => a - b);
-  const days = times.map((t) => ({ date: new Date(t), ...byDate.get(t)! }));
   const warnings: string[] = [];
+  // Follows files list only the days that had a follow; the days left out had none.
+  if (seen.has("newFollowers")) {
+    const first = Math.min(...[...byDate].filter(([, d]) => d.newFollowers !== null).map(([t]) => t));
+    let filled = 0;
+    for (const [t, d] of byDate) if (t > first && d.newFollowers === null) { d.newFollowers = 0; filled++; }
+    if (filled) warnings.push(`${filled} days after the first follow that the Follows file leaves out were counted as 0.`);
+  }
+  if (negatives) warnings.push(`${negatives} negative value${negatives === 1 ? "" : "s"} (Meta corrections) were counted as 0.`);
+  const days = times.map((t) => ({ date: new Date(t), ...byDate.get(t)! }));
   const span = Math.round((times[times.length - 1] - times[0]) / 86_400_000) + 1;
   if (days.length < span) warnings.push(`Only ${days.length} of the ${span} days in this period have values.`);
   warnings.push("Meta exports one number per day for each metric; there is no running follower total in these files, so Followers stays empty.");
