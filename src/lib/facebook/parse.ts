@@ -1,0 +1,92 @@
+import { parseCsv } from "@/lib/manual/csv";
+
+/** Reads the one-metric-per-file daily CSVs that Meta Business Suite exports (Insights → Export data). */
+
+export class FacebookError extends Error {}
+
+export const MAX_FACEBOOK_FILES = 10;
+export const MAX_FACEBOOK_BYTES = 1_000_000;
+const MAX_DAYS = 800;
+
+export type DayColumn = "impressions" | "profileVisits" | "clicks" | "newFollowers" | "engagement" | "reach";
+export const COLUMNS: DayColumn[] = ["impressions", "profileVisits", "clicks", "newFollowers", "engagement", "reach"];
+
+/** Title on the second line of each file → the daily column it fills. */
+const TITLES: Record<string, { col: DayColumn; label: string }> = {
+  views: { col: "impressions", label: "Views" },
+  "facebook visits": { col: "profileVisits", label: "Page visits" },
+  visits: { col: "profileVisits", label: "Page visits" },
+  "facebook link clicks": { col: "clicks", label: "Link clicks" },
+  "link clicks": { col: "clicks", label: "Link clicks" },
+  "facebook follows": { col: "newFollowers", label: "New follows" },
+  follows: { col: "newFollowers", label: "New follows" },
+  "content interactions": { col: "engagement", label: "Content interactions" },
+  interactions: { col: "engagement", label: "Content interactions" },
+  reach: { col: "reach", label: "Reach" },
+};
+
+/** Meta saves these CSVs as UTF-16 with a byte-order mark; plain UTF-8 is also accepted. */
+export function decodeText(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes.subarray(2));
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+export type ParsedFacebook = {
+  files: { name: string; label: string; days: number; total: number }[];
+  days: ({ date: Date } & Record<DayColumn, number | null>)[];
+  periodStart: Date;
+  periodEnd: Date;
+  warnings: string[];
+};
+
+const DATE = /^(\d{4})-(\d{2})-(\d{2})(?:T00:00:00)?$/;
+
+export function parseFacebookCsvs(inputs: { name: string; text: string }[]): ParsedFacebook {
+  if (!inputs.length) throw new FacebookError("Choose the Facebook .csv files.");
+  if (inputs.length > MAX_FACEBOOK_FILES) throw new FacebookError(`Upload at most ${MAX_FACEBOOK_FILES} files at once.`);
+  const byDate = new Map<number, Record<DayColumn, number | null>>();
+  const seen = new Set<DayColumn>();
+  const files: ParsedFacebook["files"] = [];
+
+  for (const { name, text } of inputs) {
+    const parsed = parseCsv(text);
+    if (parsed.error) throw new FacebookError(`${name}: ${parsed.error}`);
+    const rows = parsed.rows.filter((r) => r.some((c) => c.trim()) && !/^sep=/i.test(r[0] ?? ""));
+    const title = (rows[0]?.[0] ?? "").trim();
+    const meta = TITLES[title.toLowerCase()];
+    if (!meta) throw new FacebookError(`${name}: "${title.slice(0, 40)}" is not a metric this importer knows (Views, Visits, Link clicks, Follows, Interactions, Reach).`);
+    if ((rows[1]?.[0] ?? "").trim() !== "Date") throw new FacebookError(`${name}: expected a Date column.`);
+    if (seen.has(meta.col)) throw new FacebookError(`${name}: ${meta.label} is in two of the files.`);
+    seen.add(meta.col);
+    const data = rows.slice(2);
+    if (data.length > MAX_DAYS) throw new FacebookError(`${name}: too many days.`);
+    let total = 0;
+    const own = new Set<number>();
+    for (const r of data) {
+      const m = DATE.exec((r[0] ?? "").trim());
+      const raw = (r[1] ?? "").trim();
+      if (!m || !/^\d+$/.test(raw)) throw new FacebookError(`${name}: unexpected row "${(r[0] ?? "").slice(0, 30)}, ${raw.slice(0, 20)}".`);
+      const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      if (Number.isNaN(t) || new Date(t).getUTCDate() !== Number(m[3])) throw new FacebookError(`${name}: invalid date "${m[0]}".`);
+      if (own.has(t)) throw new FacebookError(`${name}: ${m[0].slice(0, 10)} appears twice.`);
+      own.add(t);
+      const v = Number(raw);
+      if (v > 2_000_000_000) throw new FacebookError(`${name}: a value is too large.`);
+      total += v;
+      const day = byDate.get(t) ?? { impressions: null, profileVisits: null, clicks: null, newFollowers: null, engagement: null, reach: null };
+      day[meta.col] = v;
+      byDate.set(t, day);
+    }
+    if (!own.size) throw new FacebookError(`${name}: no days found.`);
+    files.push({ name, label: meta.label, days: own.size, total });
+  }
+
+  const times = [...byDate.keys()].sort((a, b) => a - b);
+  const days = times.map((t) => ({ date: new Date(t), ...byDate.get(t)! }));
+  const warnings: string[] = [];
+  const span = Math.round((times[times.length - 1] - times[0]) / 86_400_000) + 1;
+  if (days.length < span) warnings.push(`Only ${days.length} of the ${span} days in this period have values.`);
+  warnings.push("Meta exports one number per day for each metric; there is no running follower total in these files, so Followers stays empty.");
+  return { files, days, periodStart: days[0].date, periodEnd: days[days.length - 1].date, warnings };
+}

@@ -149,6 +149,8 @@ Proprietary notice in [LICENSE](LICENSE) (internal use by NETS International): r
 
 **Add data → Google Analytics** takes the CSV from GA4 *Reports → Reports snapshot → Share → Download file → CSV*.
 The **Traffic acquisition** report (*Reports → Acquisition → Traffic acquisition → Share → Download CSV*) adds engaged sessions, key events and engagement time per channel. The Website page shows engagement rate and a per-channel bounce rate (100 − engagement rate, which is how GA4 defines it) next to them. GA4 gives the overall bounce rate only for a whole period, never per day.
+
+**Add data → Facebook files** takes the daily CSVs from Meta Business Suite *Insights* (Views, Visits, Link clicks, Follows, Interactions; Meta saves them as UTF-16, which is handled). Select all of them at once. Views fill impressions, Visits page visits, Link clicks clicks, Follows new followers and Interactions engagement. Meta gives no running follower total, so Followers stays empty.
 Daily active and new users are stored per date (shown on the Website page and filterable by date range; days that already
 hold fetched or hand-entered numbers are kept). Tables GA4 only gives for a whole period (channels, countries, pages,
 events, key events, overall bounce rate) are stored with their period and shown in "Google Analytics period report".
