@@ -105,9 +105,18 @@ Administrators can enter numbers manually under **Add data**, alongside what the
 
 - **Social metrics** and **Website** (including traffic sources and landing pages): pick a channel and a day, fill what you know. Blank fields are left unchanged.
 - **Posts**: add, edit and delete posts you entered by hand (fetched posts are not editable).
-- **Import CSV**: download a template per data type, paste or upload, press **Check file**, then **Import**. Every row is validated first; nothing is saved unless all rows are valid. Tick "Create channels that don't exist yet" to create channels from the file.
+- **Import CSV**: download a template per data type, then paste or upload a `.csv`, `.xlsx` (first sheet with data) or text-based `.pdf` (a table is read from it; scanned/image PDFs are not supported). Excel and PDF files are converted to CSV text you can review and edit first. Press **Check file**, then **Import**. Every row is validated first; nothing is saved unless all rows are valid. Tick "Create channels that don't exist yet" to create channels from the file.
 
 Manual days are marked **Manual** and a fetch never overwrites them. Saving over a fetched day turns it into a manual day (only the fields you typed change). Deleting a day removes it; a later fetch within its lookback window may fill it again. All changes are audited.
+
+## Search Console data
+
+Under **Add data → Search Console**, upload the `.zip` from Google Search Console (Performance → Export → Download CSV). You can upload as long a period as you like (a year or more), and upload again later for newer or older periods.
+
+- **Daily totals** (clicks, impressions, CTR, average position) are stored per day. Importing overlapping periods just updates those days, so exports can be added in any order.
+- **Queries, pages, countries, devices and search appearance** are stored together with the period they were exported for (Search Console only provides them per period, not per day). Each export keeps its own period, so you can compare, for example, this quarter's top queries with last quarter's.
+- Only unfiltered **Web** exports are accepted, so the totals always describe the whole site.
+- The **Search Console** page uses the date picker (including Last 12 Months and custom ranges up to two years) and compares with the previous period or the same dates a year earlier. A percentage change is only shown when the earlier period is almost fully covered by stored data.
 
 ## Connecting your channels
 
@@ -135,3 +144,20 @@ Stored: team accounts (scrypt hashes), encrypted channel credentials, daily plat
 ## Licence
 
 Proprietary notice in [LICENSE](LICENSE) (internal use by NETS International): review it before relying on it.
+
+## Google Analytics data
+
+**Add data → Google Analytics** takes the CSV from GA4 *Reports → Reports snapshot → Share → Download file → CSV*.
+The **Traffic acquisition** report (*Reports → Acquisition → Traffic acquisition → Share → Download CSV*) adds engaged sessions, key events and engagement time per channel. The Website page shows engagement rate and a per-channel bounce rate (100 − engagement rate, which is how GA4 defines it) next to them. GA4 gives the overall bounce rate only for a whole period, never per day.
+Daily active and new users are stored per date (shown on the Website page and filterable by date range; days that already
+hold fetched or hand-entered numbers are kept). Tables GA4 only gives for a whole period (channels, countries, pages,
+events, key events, overall bounce rate) are stored with their period and shown in "Google Analytics period report".
+This export has no per-day sessions, bounce rate or key events; use a GA4 Explore export (Date × metrics) for those.
+
+## LinkedIn page exports
+
+**Add data → LinkedIn files** takes a .zip of LinkedIn page analytics exports (old Excel `.xls`): one folder per page holding
+its `..._content_...` and `..._followers_...` files. Each folder becomes its own LinkedIn page (rename it before importing).
+Stored: daily impressions, unique impressions, clicks, reactions, comments, reposts, new followers; every post with its
+lifetime numbers (a boosted post uses LinkedIn's Total row); and the follower breakdown (location, job function,
+seniority, industry, company size) shown on the LinkedIn page. Days already holding fetched or hand-entered numbers are kept.

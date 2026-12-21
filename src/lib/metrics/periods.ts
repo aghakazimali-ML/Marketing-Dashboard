@@ -17,6 +17,7 @@ export type DatePreset =
   | "last_2_months"
   | "last_quarter"
   | "last_6_months"
+  | "last_12_months"
   | "ytd"
   | "custom";
 
@@ -34,6 +35,7 @@ export const PRESET_OPTIONS: { value: DatePreset; label: string }[] = [
   { value: "last_2_months", label: "Last 2 Months" },
   { value: "last_quarter", label: "Last Quarter" },
   { value: "last_6_months", label: "Last 6 Months" },
+  { value: "last_12_months", label: "Last 12 Months" },
   { value: "ytd", label: "Year to Date" },
   { value: "custom", label: "Custom Range" },
 ];
@@ -82,6 +84,11 @@ export function resolveDateRange(
       end = endOfDay(now);
       start = startOfDay(subMonths(now, 6));
       label = "Last 6 Months";
+      break;
+    case "last_12_months":
+      end = endOfDay(now);
+      start = startOfDay(subMonths(now, 12));
+      label = "Last 12 Months";
       break;
     case "ytd":
       start = startOfYear(now);

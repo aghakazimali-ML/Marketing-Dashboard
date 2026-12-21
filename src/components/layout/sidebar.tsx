@@ -18,6 +18,7 @@ import {
   BrainCircuit,
   Settings,
   PenLine,
+  Search,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useDateRange } from "@/components/providers/date-range-provider";
@@ -40,6 +41,7 @@ const NAV: {
   { href: "/instagram", label: "Instagram", icon: Camera },
   { href: "/youtube", label: "YouTube", icon: Video },
   { href: "/website", label: "Website", icon: Globe },
+  { href: "/search-console", label: "Search Console", icon: Search },
   { href: "/insights", label: "AI Insights", icon: BrainCircuit },
   { href: "/posts", label: "Posts", icon: Images },
   { href: "/reports", label: "Reports", icon: FileBarChart },

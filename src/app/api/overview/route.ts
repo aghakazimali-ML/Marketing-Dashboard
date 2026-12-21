@@ -8,6 +8,7 @@ import {
   getPostsForRange,
   getSeries,
   getWebsiteMetrics,
+  rangeDays,
   leaderBy,
   type SeriesGrain,
 } from "@/lib/metrics/queries";
@@ -60,12 +61,17 @@ export async function GET(req: NextRequest) {
     };
   });
 
+  // A comparison against a period that is mostly empty (for example the year before the first import) is misleading, so hide it.
+  const prevDays = rangeDays(prev);
+  const needPrev = Math.round((prevDays.endDay.getTime() - prevDays.startDay.getTime()) / 86_400_000) + 1;
+  const havePrev = (await prisma.channelDailyMetric.findMany({ where: { date: { gte: prevDays.startDay, lte: prevDays.endDay }, channel: { platform: { in: SOCIAL }, isActive: true } }, select: { date: true }, distinct: ["date"] })).length;
+  const prevComparable = havePrev >= needPrev * 0.95;
   const keys = ["followers", "impressions", "reach", "engagement", "clicks", "newFollowers"] as const;
   const totals = Object.fromEntries(
     keys.map((k) => {
       const cur = totalFor(social, k);
       const before = totalFor(prevSocial, k);
-      return [k, { ...cur, delta: deltaPct(cur.value, before.value) }];
+      return [k, { ...cur, delta: prevComparable ? deltaPct(cur.value, before.value) : null }];
     })
   );
   const impTotal = totalFor(social, "impressions");
@@ -88,7 +94,7 @@ export async function GET(req: NextRequest) {
     lastSuccessAt: last?.finishedAt ?? null,
     totals: {
       ...totals,
-      engagementRate: { value: rate, platforms: [...new Set(both.map((r) => r.platform))], delta: deltaPct(rate, prevRate) },
+      engagementRate: { value: rate, platforms: [...new Set(both.map((r) => r.platform))], delta: prevComparable ? deltaPct(rate, prevRate) : null },
       websiteUsers: { value: website.users, platforms: website.connected ? ["WEBSITE"] : [], delta: prevWebsite ? deltaPct(website.users, prevWebsite.users) : undefined },
       websiteSessions: { value: website.sessions, platforms: website.connected ? ["WEBSITE"] : [], delta: prevWebsite ? deltaPct(website.sessions, prevWebsite.sessions) : undefined },
     },
@@ -96,6 +102,7 @@ export async function GET(req: NextRequest) {
     engagementPlatforms: engTotal.platforms,
     websiteConnected: website.connected,
     byPlatform,
+    byChannel: social.map((r) => ({ channelId: r.channelId, name: r.name, platform: r.platform, impressions: r.impressions, engagement: r.engagement, clicks: r.clicks, newFollowers: r.newFollowers, engagementRate: r.engagementRate, postCount: r.postCount })),
     bestPlatform: bestPlatform ? { platform: bestPlatform.platform, engagementRate: bestPlatform.engagementRate } : null,
     bestLinkedIn: (() => {
       const l = leaderBy(linkedin, (r) => r.engagementRate);

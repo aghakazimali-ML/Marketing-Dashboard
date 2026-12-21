@@ -41,37 +41,37 @@ enum AiProvider {
 }
 
 model DashboardOwner {
-  id           Int      @id @default(1)
-  name         String
-  email        String   @unique
-  passwordHash String
+  id             Int      @id @default(1)
+  name           String
+  email          String   @unique
+  passwordHash   String
   /// Bumped on password change / revocation; embedded in the session JWT.
-  sessionVersion Int    @default(0)
-  createdAt    DateTime @default(now())
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
 }
 
 model TeamMember {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  role         TeamRole @default(ANALYST)
-  isActive     Boolean  @default(true)
-  sessionVersion Int    @default(0)
-  createdAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  passwordHash   String
+  role           TeamRole @default(ANALYST)
+  isActive       Boolean  @default(true)
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
 
   @@index([role, isActive])
 }
 
 model TeamInvite {
-  id        String    @id @default(cuid())
-  email     String
-  role      TeamRole  @default(ANALYST)
-  tokenHash String    @unique
-  createdBy String
-  expiresAt DateTime
+  id         String    @id @default(cuid())
+  email      String
+  role       TeamRole  @default(ANALYST)
+  tokenHash  String    @unique
+  createdBy  String
+  expiresAt  DateTime
   acceptedAt DateTime?
-  createdAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([email, acceptedAt])
   @@index([expiresAt])
@@ -86,20 +86,20 @@ model AiSettings {
 }
 
 model Channel {
-  id          String   @id @default(cuid())
-  platform    Platform
-  name        String
-  handle      String?
-  externalId  String?
+  id               String           @id @default(cuid())
+  platform         Platform
+  name             String
+  handle           String?
+  externalId       String?
   /// Page / profile URL for reference
-  pageUrl     String?
+  pageUrl          String?
   /// Per-page access token (LinkedIn / Meta). Prefer this over global .env when set.
-  accessToken String?
+  accessToken      String?
   /// API key when needed (YouTube). Optional if accessToken is used.
-  apiKey      String?
+  apiKey           String?
   /// Extra notes for the marketing team (who owns the page, etc.)
-  notes       String?
-  isActive    Boolean  @default(true)
+  notes            String?
+  isActive         Boolean          @default(true)
   /// ACTIVE until an auth failure marks it NEEDS_RECONNECT.
   connectionStatus ConnectionStatus @default(ACTIVE)
   /// OAuth refresh token (encrypted). Null when a manual token is used.
@@ -110,14 +110,18 @@ model Channel {
   lastError        String?
   /// When the "token expires soon" email was last sent for this token.
   expiryWarnedAt   DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 
-  snapshots     MetricSnapshot[]
-  dailyMetrics  ChannelDailyMetric[]
-  websiteDaily  WebsiteDailyMetric[]
-  breakdowns    WebsiteBreakdown[]
-  posts         Post[]
+  snapshots        MetricSnapshot[]
+  dailyMetrics     ChannelDailyMetric[]
+  websiteDaily     WebsiteDailyMetric[]
+  breakdowns       WebsiteBreakdown[]
+  searchDaily      SearchConsoleDaily[]
+  searchRows       SearchConsoleRow[]
+  periodStats      WebsitePeriodStat[]
+  posts            Post[]
+  channelAudiences ChannelAudience[]
 
   @@unique([platform, name])
   @@index([platform])
@@ -126,31 +130,31 @@ model Channel {
 /// LEGACY (read-only history). Superseded by ChannelDailyMetric; never used for totals
 /// because overlapping periods double counted.
 model MetricSnapshot {
-  id             String   @id @default(cuid())
-  channelId      String
-  syncedAt       DateTime @default(now())
-  periodStart    DateTime
-  periodEnd      DateTime
-  followers      Int      @default(0)
-  newFollowers   Int      @default(0)
-  impressions    Int      @default(0)
-  reach          Int      @default(0)
-  engagement     Int      @default(0)
-  likes          Int      @default(0)
-  comments       Int      @default(0)
-  shares         Int      @default(0)
-  clicks         Int      @default(0)
-  saves          Int      @default(0)
-  profileVisits  Int      @default(0)
-  videoViews     Int      @default(0)
-  watchTimeMin   Float    @default(0)
-  avgViewDurSec  Float    @default(0)
-  returningViewers Int    @default(0)
-  ctr            Float    @default(0)
-  engagementRate Float    @default(0)
-  postCount      Int      @default(0)
+  id               String   @id @default(cuid())
+  channelId        String
+  syncedAt         DateTime @default(now())
+  periodStart      DateTime
+  periodEnd        DateTime
+  followers        Int      @default(0)
+  newFollowers     Int      @default(0)
+  impressions      Int      @default(0)
+  reach            Int      @default(0)
+  engagement       Int      @default(0)
+  likes            Int      @default(0)
+  comments         Int      @default(0)
+  shares           Int      @default(0)
+  clicks           Int      @default(0)
+  saves            Int      @default(0)
+  profileVisits    Int      @default(0)
+  videoViews       Int      @default(0)
+  watchTimeMin     Float    @default(0)
+  avgViewDurSec    Float    @default(0)
+  returningViewers Int      @default(0)
+  ctr              Float    @default(0)
+  engagementRate   Float    @default(0)
+  postCount        Int      @default(0)
   // Platform-specific extras as JSON string when needed
-  extras         String?
+  extras           String?
 
   channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
 
@@ -168,7 +172,7 @@ model Post {
   thumbnailUrl String?
   permalink    String?
   publishedAt  DateTime
-  postType     String?  // post, reel, story, video, short
+  postType     String? // post, reel, story, video, short
   createdAt    DateTime @default(now())
 
   channel Channel       @relation(fields: [channelId], references: [id], onDelete: Cascade)
@@ -258,18 +262,18 @@ model WebsiteDailyMetric {
 
 /// GA4 traffic sources and landing pages, one row per day per key.
 model WebsiteBreakdown {
-  id          String   @id @default(cuid())
-  channelId   String
-  date        DateTime
+  id         String   @id @default(cuid())
+  channelId  String
+  date       DateTime
   /// SOURCE or LANDING_PAGE
-  kind        String
-  key         String
-  users       Int?
-  sessions    Int?
-  bounceRate  Float?
+  kind       String
+  key        String
+  users      Int?
+  sessions   Int?
+  bounceRate Float?
   /// "manual" when typed in by a person (never overwritten by a fetch); null for fetched rows.
-  source      String?
-  fetchedAt   DateTime @default(now())
+  source     String?
+  fetchedAt  DateTime @default(now())
 
   channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
 
@@ -279,37 +283,37 @@ model WebsiteBreakdown {
 
 /// LEGACY (read-only history). Superseded by WebsiteDailyMetric.
 model WebsiteSnapshot {
-  id                   String   @id @default(cuid())
-  syncedAt             DateTime @default(now())
-  periodStart          DateTime
-  periodEnd            DateTime
-  users                Int      @default(0)
-  sessions             Int      @default(0)
-  newUsers             Int      @default(0)
-  bounceRate           Float    @default(0)
-  avgSessionDurationSec Float   @default(0)
-  conversions          Int      @default(0)
-  goalCompletions      Int      @default(0)
+  id                    String   @id @default(cuid())
+  syncedAt              DateTime @default(now())
+  periodStart           DateTime
+  periodEnd             DateTime
+  users                 Int      @default(0)
+  sessions              Int      @default(0)
+  newUsers              Int      @default(0)
+  bounceRate            Float    @default(0)
+  avgSessionDurationSec Float    @default(0)
+  conversions           Int      @default(0)
+  goalCompletions       Int      @default(0)
   // JSON arrays: [{source, users, sessions}], [{page, sessions, bounceRate}]
-  trafficSources       String?
-  topLandingPages      String?
+  trafficSources        String?
+  topLandingPages       String?
 
   @@index([periodStart, periodEnd])
 }
 
 model SyncRun {
-  id         String     @id @default(cuid())
-  platform   Platform
-  status     SyncStatus @default(PENDING)
-  startedAt  DateTime   @default(now())
-  finishedAt DateTime?
-  message    String?
+  id              String     @id @default(cuid())
+  platform        Platform
+  status          SyncStatus @default(PENDING)
+  startedAt       DateTime   @default(now())
+  finishedAt      DateTime?
+  message         String?
   /// Short, client-safe summary.
-  error      String?
+  error           String?
   /// Full upstream detail (admins only). Never contains tokens.
-  detail     String?
-  recordsUpserted Int   @default(0)
-  trigger    String     @default("manual")
+  detail          String?
+  recordsUpserted Int        @default(0)
+  trigger         String     @default("manual")
 
   @@index([startedAt])
 }
@@ -338,7 +342,7 @@ model AuditLog {
 
 model PasswordResetToken {
   id          String    @id @default(cuid())
-  subjectType String    // OWNER | MEMBER
+  subjectType String // OWNER | MEMBER
   subjectId   String
   tokenHash   String    @unique
   expiresAt   DateTime
@@ -353,54 +357,54 @@ model PasswordResetToken {
 /// LEGACY: the plan / Lemon Squeezy / billing / brandName columns and the Payment table below are no longer used by the app
 /// (pricing was removed). They are kept only so no destructive migration is needed; drop them in a later migration if wanted.
 model Workspace {
-  id                   Int       @id @default(1)
-  plan                 Plan      @default(FREE)
-  planStatus           String    @default("active") // active | trialing | past_due | canceled
+  id                Int       @id @default(1)
+  plan              Plan      @default(FREE)
+  planStatus        String    @default("active") // active | trialing | past_due | canceled
   /// Lemon Squeezy (international customers): customer / subscription ids and the hosted customer-portal URL.
-  lsCustomerId         String?   @unique
-  lsSubscriptionId     String?   @unique
-  lsPortalUrl          String?
+  lsCustomerId      String?   @unique
+  lsSubscriptionId  String?   @unique
+  lsPortalUrl       String?
   /// updated_at of the last applied Lemon Squeezy event (older, out-of-order events are ignored).
-  lsUpdatedAt          DateTime?
-  billingInterval      String?   // month | year
-  currentPeriodEnd     DateTime?
-  cancelAtPeriodEnd    Boolean   @default(false)
+  lsUpdatedAt       DateTime?
+  billingInterval   String? // month | year
+  currentPeriodEnd  DateTime?
+  cancelAtPeriodEnd Boolean   @default(false)
   /// White-label product name (Exclusive plan).
-  brandName            String?
+  brandName         String?
   /// Scheduled email digest: NONE | WEEKLY | MONTHLY (Pro+).
-  reportFrequency      String    @default("NONE")
+  reportFrequency   String    @default("NONE")
   /// Comma separated extra recipients; admins always receive it.
-  reportRecipients     String?
-  lastReportAt         DateTime?
+  reportRecipients  String?
+  lastReportAt      DateTime?
   /// Which gateway owns the current paid period: SAFEPAY (Pakistan, prepaid, ends at currentPeriodEnd) or LEMONSQUEEZY (international subscription).
-  billingProvider      String?
+  billingProvider   String?
   /// Last time a "your plan expires soon" email was sent for the current period.
-  renewalRemindedAt    DateTime?
-  updatedAt            DateTime  @updatedAt
+  renewalRemindedAt DateTime?
+  updatedAt         DateTime  @updatedAt
 }
 
 /// One row per Safepay checkout attempt. A PAID row extends the workspace's paid period exactly once.
 model Payment {
-  id          String    @id @default(cuid())
+  id        String    @id @default(cuid())
   /// Our order id sent to Safepay (also shown to the customer as the invoice number).
-  orderId     String    @unique
-  provider    String    @default("SAFEPAY")
-  plan        Plan
+  orderId   String    @unique
+  provider  String    @default("SAFEPAY")
+  plan      Plan
   /// month | year
-  interval    String
+  interval  String
   /// Amount charged in whole rupees (after any upgrade credit).
-  amountPkr   Int
-  creditPkr   Int       @default(0)
-  currency    String    @default("PKR")
+  amountPkr Int
+  creditPkr Int       @default(0)
+  currency  String    @default("PKR")
   /// Safepay tracker token (track_…); identifies the payment in webhooks and redirects.
-  tracker     String?   @unique
+  tracker   String?   @unique
   /// PENDING | PAID | CANCELLED | FAILED
-  status      String    @default("PENDING")
-  createdBy   String
-  createdAt   DateTime  @default(now())
-  paidAt      DateTime?
+  status    String    @default("PENDING")
+  createdBy String
+  createdAt DateTime  @default(now())
+  paidAt    DateTime?
   /// Safepay payment reference, when provided.
-  reference   String?
+  reference String?
 
   @@index([status, createdAt])
 }
@@ -423,4 +427,80 @@ enum Plan {
   STARTER
   PRO
   EXCLUSIVE
+}
+
+/// Google Search Console totals for one website per day (web search). Imported from a Search Console export.
+model SearchConsoleDaily {
+  id          String   @id @default(cuid())
+  channelId   String
+  date        DateTime
+  clicks      Int
+  impressions Int
+  /// Average position, weighted by impressions as Search Console does.
+  position    Float
+  source      String   @default("import")
+  importedAt  DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, date])
+  @@index([date])
+}
+
+/// A Search Console report row (query, page, country, device or search appearance) for the period it was exported for.
+/// Search Console only exports these per period, not per day, so each import keeps its own period.
+model SearchConsoleRow {
+  id          String   @id @default(cuid())
+  channelId   String
+  /// QUERY | PAGE | COUNTRY | DEVICE | APPEARANCE
+  dimension   String
+  periodStart DateTime
+  periodEnd   DateTime
+  key         String
+  clicks      Int
+  impressions Int
+  position    Float
+  importedAt  DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, dimension, periodStart, periodEnd, key])
+  @@index([channelId, dimension, periodStart, periodEnd])
+}
+
+/// A Google Analytics table that GA4 only exports for a whole period (channels, countries, pages, events, overall bounce rate).
+/// Each import keeps its own period so periods can be compared later.
+model WebsitePeriodStat {
+  id          String   @id @default(cuid())
+  channelId   String
+  /// SESSIONS_BY_CHANNEL | NEW_USERS_BY_CHANNEL | USERS_BY_COUNTRY | VIEWS_BY_PAGE | EVENT_COUNT | KEY_EVENTS | BOUNCE_RATE
+  kind        String
+  periodStart DateTime
+  periodEnd   DateTime
+  key         String
+  /// Bounce rate is stored as a percent 0-100.
+  value       Float
+  importedAt  DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, kind, periodStart, periodEnd, key])
+  @@index([channelId, kind, periodStart, periodEnd])
+}
+
+/// Follower breakdown (location, job function, seniority, industry, company size) of a social page as of the day it was exported.
+model ChannelAudience {
+  id         String   @id @default(cuid())
+  channelId  String
+  /// LOCATION | JOB_FUNCTION | SENIORITY | INDUSTRY | COMPANY_SIZE
+  dimension  String
+  asOf       DateTime
+  key        String
+  followers  Int
+  importedAt DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, dimension, asOf, key])
+  @@index([channelId, dimension, asOf])
 }

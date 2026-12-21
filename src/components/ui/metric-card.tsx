@@ -21,6 +21,7 @@ export function MetricCard({
   includes,
   featured,
   index = 0,
+  lowerIsBetter,
 }: {
   label: string;
   value: number | null | undefined;
@@ -38,6 +39,8 @@ export function MetricCard({
   featured?: boolean;
   /** Position in the grid, used to stagger the entrance animation. */
   index?: number;
+  /** For metrics such as ranking position, where a decrease is an improvement (colours flip; the sign stays). */
+  lowerIsBetter?: boolean;
 }) {
   const empty = value === null || value === undefined;
   const display = formatMetric(value, format, compact);
@@ -62,7 +65,7 @@ export function MetricCard({
           {display}
           {empty ? <span className="sr-only"> — {reasonText}</span> : null}
         </p>
-        {!empty && delta !== undefined ? <DeltaBadge delta={delta} onDark={featured} /> : null}
+        {!empty && delta !== undefined ? <DeltaBadge delta={delta} onDark={featured} lowerIsBetter={lowerIsBetter} /> : null}
       </div>
       {empty ? <p className="mt-2 text-xs text-muted">{reasonText}</p> : null}
       {hint ? <p className="mt-2 text-xs text-muted">{hint}</p> : null}
@@ -74,7 +77,7 @@ export function MetricCard({
 }
 
 /** Arrow + sign + text, so the meaning never depends on colour alone. */
-export function DeltaBadge({ delta, onDark }: { delta: number | null; onDark?: boolean }) {
+export function DeltaBadge({ delta, onDark, lowerIsBetter }: { delta: number | null; onDark?: boolean; lowerIsBetter?: boolean }) {
   if (delta === null) {
     return (
       <span className="inline-flex items-center gap-1 text-xs text-muted" title="No comparable previous period">
@@ -85,10 +88,11 @@ export function DeltaBadge({ delta, onDark }: { delta: number | null; onDark?: b
   }
   const up = delta > 0;
   const flat = delta === 0;
+  const good = lowerIsBetter ? delta < 0 : up;
   const Icon = flat ? Minus : up ? ArrowUpRight : ArrowDownRight;
   return (
     <span
-      className={clsx("inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", onDark ? "bg-white/15 text-white" : flat ? "bg-sand-100 text-muted" : up ? "bg-accent-tint text-up" : "bg-down/10 text-down")}
+      className={clsx("inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", onDark ? "bg-white/15 text-white" : flat ? "bg-sand-100 text-muted" : good ? "bg-accent-tint text-up" : "bg-down/10 text-down")}
       title="Change vs the previous period of equal length"
     >
       <Icon size={13} aria-hidden="true" />

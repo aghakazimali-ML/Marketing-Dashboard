@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/states";
 import { ErrorState, LoadingState, useRangeFetch } from "@/components/hooks/use-range-fetch";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useDateRange } from "@/components/providers/date-range-provider";
+import { LinkedInAudience } from "@/components/linkedin/audience";
 import { formatMetric } from "@/lib/metrics/format";
 import { FORMULAS } from "@/lib/metrics/catalog";
 import { leaderBy } from "@/lib/metrics/rank";
@@ -49,7 +50,7 @@ function LinkedInContent() {
   const reconnect = rows.filter((r) => r.connectionStatus === "NEEDS_RECONNECT");
 
   const columns: Column<ComparedRow>[] = [
-    { key: "name", header: "LinkedIn Page", sortable: true, sortValue: (r) => r.name, render: (r) => <span className="font-medium text-navy-900">{r.name}</span> },
+    { key: "name", header: "LinkedIn Page", sortable: true, sortValue: (r) => r.name, render: (r) => <Link href={`/channel/${r.channelId}`} className="font-medium text-navy-900 underline-offset-2 hover:underline">{r.name}</Link> },
     { key: "followers", header: "Followers", align: "right", sortable: true, sortValue: (r) => r.followers, render: (r) => formatMetric(r.followers) },
     { key: "newFollowers", header: "New Followers", align: "right", sortable: true, sortValue: (r) => r.newFollowers, render: (r) => formatMetric(r.newFollowers, "signed") },
     { key: "impressions", header: "Impressions", align: "right", sortable: true, sortValue: (r) => r.impressions, render: (r) => formatMetric(r.impressions, "number", true) },
@@ -88,6 +89,7 @@ function LinkedInContent() {
       <SectionCard title="Page comparison" subtitle="Sort with the column headers · highlighted row = highest engagement rate">
         <DataTable columns={columns} rows={rows} rowKey={(r) => r.channelId} highlightBest getHighlightValue={(r) => r.engagementRate} caption="LinkedIn page comparison" />
       </SectionCard>
+      <LinkedInAudience />
     </div>
   );
 }

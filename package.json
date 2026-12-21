@@ -21,12 +21,14 @@
     "restore": "tsx scripts/restore_backup.ts"
   },
   "dependencies": {
+    "@e965/xlsx": "^0.20.3",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.9.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "dotenv": "^17.4.2",
     "exceljs": "^4.4.0",
+    "fflate": "^0.8.4",
     "jose": "^6.2.8",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
@@ -38,6 +40,7 @@
     "react-dom": "19.2.4",
     "recharts": "^3.10.1",
     "tsx": "^4.23.15",
+    "unpdf": "^3.1.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

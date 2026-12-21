@@ -18,6 +18,7 @@ export function ImportCsv() {
   const [result, setResult] = useState<ImportResult | null>(null);
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
 
@@ -51,9 +52,28 @@ export function ImportCsv() {
 
   async function onFile(f: File | undefined) {
     if (!f) return;
-    setText(await f.text());
     setResult(null);
     setChecked(false);
+    setError(null);
+    setNote(null);
+    if (/\.(csv|txt)$/i.test(f.name) || f.type.startsWith("text/")) {
+      setText(await f.text());
+      return;
+    }
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append("file", f);
+      const res = await fetch("/api/manual/convert", { method: "POST", body: form, credentials: "same-origin" });
+      const body = (await res.json().catch(() => ({}))) as { csv?: string; rows?: number; note?: string; error?: string };
+      if (!res.ok || !body.csv) throw new Error(body.error ?? "That file could not be read.");
+      setText(body.csv);
+      setNote(`${body.note ?? ""} ${body.rows ?? 0} data rows found. Review them below, then press Check file.`.trim());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That file could not be read.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -70,11 +90,11 @@ export function ImportCsv() {
       <p className="mt-2 text-xs text-muted">Columns: {templateHeader(kind).join(", ")}</p>
 
       <div className="mt-4">
-        <label htmlFor="imp-file" className={labelClass}>Upload a .csv file</label>
-        <input id="imp-file" type="file" accept=".csv,text/csv,text/plain" onChange={(e) => onFile(e.target.files?.[0])} className="text-sm" />
+        <label htmlFor="imp-file" className={labelClass}>Upload a file (.csv, .xlsx or text-based .pdf)</label>
+        <input id="imp-file" type="file" accept=".csv,.txt,.xlsx,.pdf,text/csv,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => onFile(e.target.files?.[0])} className="text-sm" />
       </div>
       <div className="mt-3">
-        <label htmlFor="imp-text" className={labelClass}>…or paste CSV</label>
+        <label htmlFor="imp-text" className={labelClass}>…or paste CSV text</label>
         <textarea id="imp-text" value={text} onChange={(e) => { setText(e.target.value); setResult(null); setChecked(false); }} rows={8} spellCheck={false} className={`${inputClass} font-mono text-xs`} />
       </div>
       <label className="mt-3 flex items-center gap-2 text-sm text-ink">
@@ -82,6 +102,7 @@ export function ImportCsv() {
         Create channels that don’t exist yet
       </label>
 
+      {note ? <div className="mt-3"><Notice>{note}</Notice></div> : null}
       {error ? <div className="mt-4"><Notice tone="error">{error}</Notice></div> : null}
       {result ? (
         <div className="mt-4 space-y-2">
