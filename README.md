@@ -109,6 +109,15 @@ Administrators can enter numbers manually under **Add data**, alongside what the
 
 Manual days are marked **Manual** and a fetch never overwrites them. Saving over a fetched day turns it into a manual day (only the fields you typed change). Deleting a day removes it; a later fetch within its lookback window may fill it again. All changes are audited.
 
+## Search Console data
+
+Under **Add data → Search Console**, upload the `.zip` from Google Search Console (Performance → Export → Download CSV). You can upload as long a period as you like (a year or more), and upload again later for newer or older periods.
+
+- **Daily totals** (clicks, impressions, CTR, average position) are stored per day. Importing overlapping periods just updates those days, so exports can be added in any order.
+- **Queries, pages, countries, devices and search appearance** are stored together with the period they were exported for (Search Console only provides them per period, not per day). Each export keeps its own period, so you can compare, for example, this quarter's top queries with last quarter's.
+- Only unfiltered **Web** exports are accepted, so the totals always describe the whole site.
+- The **Search Console** page uses the date picker (including Last 12 Months and custom ranges up to two years) and compares with the previous period or the same dates a year earlier. A percentage change is only shown when the earlier period is almost fully covered by stored data.
+
 ## Connecting your channels
 
 Use **Connect** next to a channel on *Pages & Fetch* (needs the OAuth app below), or paste credentials under **Advanced**. Redirect URIs to register: `{APP_BASE_URL}/api/oauth/{google|meta|linkedin}/callback`.

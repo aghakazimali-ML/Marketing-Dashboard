@@ -8,12 +8,14 @@ import { SectionCard } from "@/components/ui/section-card";
 import { Notice, useChannels } from "@/components/data/common";
 import { DailyForm } from "@/components/data/daily-form";
 import { PostsForm } from "@/components/data/posts-form";
+import { SearchConsoleUpload } from "@/components/data/search-console-upload";
 import { ImportCsv } from "@/components/data/import-csv";
 
 const TABS = [
   { id: "social", label: "Social metrics" },
   { id: "website", label: "Website" },
   { id: "posts", label: "Posts" },
+  { id: "search", label: "Search Console" },
   { id: "import", label: "Import CSV" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -28,7 +30,7 @@ export default function DataPage() {
 
 function DataContent() {
   const user = useAuth();
-  const { channels, error } = useChannels();
+  const { channels, error, reload } = useChannels();
   const [tab, setTab] = useState<Tab>("social");
 
   if (!user) return <p className="text-sm text-muted">Loading access…</p>;
@@ -47,7 +49,7 @@ function DataContent() {
         ))}
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      {tab === "import" ? <ImportCsv /> : !channels ? <p className="text-sm text-muted">Loading channels…</p> : tab === "posts" ? <PostsForm channels={channels} /> : <DailyForm key={tab} kind={tab} channels={channels} />}
+      {tab === "import" ? <ImportCsv /> : !channels ? <p className="text-sm text-muted">Loading channels…</p> : tab === "posts" ? <PostsForm channels={channels} /> : tab === "search" ? <SearchConsoleUpload channels={channels} onImported={reload} /> : <DailyForm key={tab} kind={tab} channels={channels} />}
     </div>
   );
 }

@@ -117,6 +117,8 @@ model Channel {
   dailyMetrics  ChannelDailyMetric[]
   websiteDaily  WebsiteDailyMetric[]
   breakdowns    WebsiteBreakdown[]
+  searchDaily   SearchConsoleDaily[]
+  searchRows    SearchConsoleRow[]
   posts         Post[]
 
   @@unique([platform, name])
@@ -423,4 +425,43 @@ enum Plan {
   STARTER
   PRO
   EXCLUSIVE
+}
+
+/// Google Search Console totals for one website per day (web search). Imported from a Search Console export.
+model SearchConsoleDaily {
+  id          String   @id @default(cuid())
+  channelId   String
+  date        DateTime
+  clicks      Int
+  impressions Int
+  /// Average position, weighted by impressions as Search Console does.
+  position    Float
+  source      String   @default("import")
+  importedAt  DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, date])
+  @@index([date])
+}
+
+/// A Search Console report row (query, page, country, device or search appearance) for the period it was exported for.
+/// Search Console only exports these per period, not per day, so each import keeps its own period.
+model SearchConsoleRow {
+  id          String   @id @default(cuid())
+  channelId   String
+  /// QUERY | PAGE | COUNTRY | DEVICE | APPEARANCE
+  dimension   String
+  periodStart DateTime
+  periodEnd   DateTime
+  key         String
+  clicks      Int
+  impressions Int
+  position    Float
+  importedAt  DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, dimension, periodStart, periodEnd, key])
+  @@index([channelId, dimension, periodStart, periodEnd])
 }

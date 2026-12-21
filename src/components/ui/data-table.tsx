@@ -23,6 +23,7 @@ export function DataTable<T>({
   getHighlightValue,
   caption,
   emptyMessage = "No data for this period.",
+  pageSize,
 }: {
   columns: Column<T>[];
   rows: T[];
@@ -32,7 +33,10 @@ export function DataTable<T>({
   /** Accessible table name. */
   caption?: string;
   emptyMessage?: string;
+  /** Show this many rows first, with a "Show more" button for the rest. */
+  pageSize?: number;
 }) {
+  const [shown, setShown] = useState(pageSize ?? Infinity);
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
@@ -111,7 +115,7 @@ export function DataTable<T>({
           </tr>
         </thead>
         <tbody>
-          {sorted.map((row) => {
+          {sorted.slice(0, shown).map((row) => {
             const id = rowKey(row);
             return (
               <tr key={id} className={clsx("border-t border-line/80", bestId === id && "bg-accent-tint")}>
@@ -141,6 +145,12 @@ export function DataTable<T>({
           )}
         </tbody>
       </table>
+      {sorted.length > shown ? (
+        <div className="flex items-center justify-between gap-3 border-t border-line/80 px-4 py-3 text-xs text-muted">
+          <span>Showing {shown.toLocaleString()} of {sorted.length.toLocaleString()}</span>
+          <button type="button" onClick={() => setShown((n) => n + (pageSize ?? 50) * 2)} className="rounded-full border border-line bg-card px-3 py-1.5 font-medium text-ink hover:bg-sand-100">Show more</button>
+        </div>
+      ) : null}
     </div>
   );
 }
