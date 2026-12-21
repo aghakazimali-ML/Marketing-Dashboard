@@ -67,7 +67,7 @@ export function FacebookUpload({ channels, onImported, platform = "FACEBOOK" }: 
   const needName = pageId === NEW && !newName.trim();
 
   return (
-    <SectionCard title={`${noun} export`} subtitle={`In Meta Business Suite open Insights, pick the dates, and export each metric as .csv (Views, ${ig ? "Reach, " : ""}Visits, Link clicks, Follows, Interactions). Select all the files together.`}>
+    <SectionCard title={`${noun} export`} subtitle={`In Meta Business Suite open Insights, pick the dates, and export each metric as .csv (Views, ${ig ? "Reach, " : ""}Visits, Link clicks, Follows, Interactions). Select all the files together, including the Content (posts) export if you have it.`}>
       <div className="grid gap-3 sm:grid-cols-2">
         {pages.length > 0 ? (
           <div>
@@ -91,7 +91,7 @@ export function FacebookUpload({ channels, onImported, platform = "FACEBOOK" }: 
         <div className="mt-4 space-y-2">
           <Notice tone={summary.written ? "ok" : "info"}>
             {summary.written ? "Imported. " : "Looks good. "}
-            <strong>{summary.periodStart}</strong> to <strong>{summary.periodEnd}</strong> · {fmtNum(summary.days)} days · {summary.channel.name}
+            <strong>{summary.periodStart}</strong> to <strong>{summary.periodEnd}</strong> · {fmtNum(summary.days)} days{summary.posts ? ` · ${fmtNum(summary.posts)} posts` : ""} · {summary.channel.name}
           </Notice>
           <p className="text-xs text-muted">{summary.files.map((f) => `${f.label}: ${fmtNum(f.total)}`).join(" · ")}</p>
           {!summary.written && summary.replacesDays > 0 ? <Notice>{summary.replacesDays} of these days are already stored from an earlier import. Importing replaces those numbers.</Notice> : null}

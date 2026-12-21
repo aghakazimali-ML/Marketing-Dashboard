@@ -66,4 +66,20 @@ describe("Facebook daily exports", () => {
     expect((await prisma.channel.findUniqueOrThrow({ where: { id: done.channel.id! } })).platform).toBe("INSTAGRAM");
     await expect(importFacebook(parsed, { channelId: done.channel.id! }, true, "FACEBOOK")).rejects.toThrow(/Facebook page/);
   });
+
+  it("Content export: posts with lifetime metrics, alone or with daily files", async () => {
+    const text = `\uFEFFPost ID,Title,Description,Publish time,Permalink,Post type,Views,Viewers,"Reactions, comments and shares",Reactions,Comments,Shares,Total clicks\n` +
+      `111,Hello,"Hello\nworld",12/11/2026 04:30,https://www.facebook.com/reel/1/,Videos,200,100,10,8,1,1,20\n222,,Hiring now,01/05/2026 09:00,,Photos,50,40,0,0,0,0,\n`;
+    const parsed = parseFacebookCsvs([{ name: "Jan-01-2026_Dec-21-2026_1_facebook.csv", text }, FILES[0]]);
+    expect(parsed.posts).toHaveLength(2);
+    expect(parsed.posts[1]).toMatchObject({ externalId: "111", postType: "reel", title: "Hello", engagementRate: 5, ctr: 10 });
+    expect(parsed.asOf.toISOString().slice(0, 10)).toBe("2026-12-21");
+    const done = await importFacebook(parsed, { newName: "NETS Posts" }, false);
+    expect(await prisma.post.count({ where: { channelId: done.channel.id! } })).toBe(2);
+    await importFacebook(parsed, { channelId: done.channel.id! }, false);
+    expect(await prisma.postMetrics.count()).toBe(2);
+    const only = parseFacebookCsvs([{ name: "p.csv", text }]);
+    expect(only.days).toHaveLength(0);
+    expect((await importFacebook(only, { channelId: done.channel.id! }, true)).posts).toBe(2);
+  });
 });

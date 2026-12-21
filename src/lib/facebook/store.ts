@@ -8,6 +8,7 @@ export type FacebookSummary = {
   periodStart: string;
   periodEnd: string;
   days: number;
+  posts: number;
   replacesDays: number;
   keptDays: number;
   warnings: string[];
@@ -48,11 +49,16 @@ export async function importFacebook(parsed: ParsedFacebook, target: { channelId
     periodStart: iso(parsed.periodStart),
     periodEnd: iso(parsed.periodEnd),
     days: days.length,
+    posts: parsed.posts.length,
     replacesDays,
     keptDays,
     warnings: [...parsed.warnings],
     written: false,
   };
+  if (channel.id && parsed.posts.length) {
+    const have = await prisma.post.count({ where: { channelId: channel.id, externalId: { in: parsed.posts.map((p) => p.externalId) } } });
+    if (have) summary.warnings.unshift(`${have} of these posts are already stored; their numbers are replaced with the new totals.`);
+  }
   if (keptDays) summary.warnings.unshift(`${keptDays} of these days already have fetched or hand-entered numbers; those days keep them.`);
   if (dryRun) return summary;
 
@@ -62,6 +68,22 @@ export async function importFacebook(parsed: ParsedFacebook, target: { channelId
       if (!channelId) {
         channelId = (await tx.channel.create({ data: { platform, name: channel.name, isActive: true, notes: `${platform.toLowerCase()}-import` }, select: { id: true } })).id;
         summary.channel = { id: channelId, name: channel.name, created: true };
+      }
+      for (let i = 0; i < parsed.posts.length; i += CHUNK) {
+        const part = parsed.posts.slice(i, i + CHUNK);
+        await tx.post.createMany({
+          skipDuplicates: true,
+          data: part.map((p) => ({ channelId: channelId!, platform, externalId: p.externalId, title: p.title || null, content: p.content || null, permalink: p.permalink, publishedAt: p.publishedAt, postType: p.postType })),
+        });
+        const ids = await tx.post.findMany({ where: { channelId, externalId: { in: part.map((p) => p.externalId) } }, select: { id: true, externalId: true } });
+        const byExt = new Map(ids.map((x) => [x.externalId, x.id]));
+        await tx.postMetrics.deleteMany({ where: { postId: { in: ids.map((x) => x.id) }, date: parsed.asOf } });
+        await tx.postMetrics.createMany({
+          data: part.flatMap((p) => {
+            const postId = byExt.get(p.externalId);
+            return postId ? [{ postId, date: parsed.asOf, impressions: p.views, views: p.views, reach: p.reach, clicks: p.clicks, likes: p.likes, comments: p.comments, shares: p.shares, engagementRate: p.engagementRate, ctr: p.ctr }] : [];
+          }),
+        });
       }
       for (let i = 0; i < days.length; i += CHUNK) {
         const p = days.slice(i, i + CHUNK);
