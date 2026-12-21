@@ -8,6 +8,8 @@ import { SectionCard } from "@/components/ui/section-card";
 import { Notice, useChannels } from "@/components/data/common";
 import { DailyForm } from "@/components/data/daily-form";
 import { PostsForm } from "@/components/data/posts-form";
+import { YoutubeUpload } from "@/components/data/youtube-upload";
+import { FacebookUpload } from "@/components/data/facebook-upload";
 import { LinkedInUpload } from "@/components/data/linkedin-upload";
 import { AnalyticsUpload } from "@/components/data/analytics-upload";
 import { SearchConsoleUpload } from "@/components/data/search-console-upload";
@@ -18,6 +20,9 @@ const TABS = [
   { id: "website", label: "Website" },
   { id: "posts", label: "Posts" },
   { id: "linkedin", label: "LinkedIn files" },
+  { id: "facebook", label: "Facebook files" },
+  { id: "instagram", label: "Instagram files" },
+  { id: "youtube", label: "YouTube files" },
   { id: "analytics", label: "Google Analytics" },
   { id: "search", label: "Search Console" },
   { id: "import", label: "Import CSV" },
@@ -53,7 +58,7 @@ function DataContent() {
         ))}
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      {tab === "import" ? <ImportCsv /> : !channels ? <p className="text-sm text-muted">Loading channels…</p> : tab === "posts" ? <PostsForm channels={channels} /> : tab === "linkedin" ? <LinkedInUpload onImported={reload} /> : tab === "analytics" ? <AnalyticsUpload channels={channels} onImported={reload} /> : tab === "search" ? <SearchConsoleUpload channels={channels} onImported={reload} /> : <DailyForm key={tab} kind={tab} channels={channels} />}
+      {tab === "import" ? <ImportCsv /> : !channels ? <p className="text-sm text-muted">Loading channels…</p> : tab === "posts" ? <PostsForm channels={channels} /> : tab === "linkedin" ? <LinkedInUpload onImported={reload} /> : tab === "facebook" ? <FacebookUpload channels={channels} onImported={reload} /> : tab === "instagram" ? <FacebookUpload key="ig" platform="INSTAGRAM" channels={channels} onImported={reload} /> : tab === "youtube" ? <YoutubeUpload channels={channels} onImported={reload} /> : tab === "analytics" ? <AnalyticsUpload channels={channels} onImported={reload} /> : tab === "search" ? <SearchConsoleUpload channels={channels} onImported={reload} /> : <DailyForm key={tab} kind={tab} channels={channels} />}
     </div>
   );
 }

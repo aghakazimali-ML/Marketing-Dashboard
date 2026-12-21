@@ -21,7 +21,7 @@ function detectDelimiter(firstLine: string): string {
   return best;
 }
 
-export function parseCsv(input: string): { rows: string[][]; error?: string } {
+export function parseCsv(input: string, maxRows = MAX_CSV_ROWS): { rows: string[][]; error?: string } {
   if (input.length > MAX_CSV_BYTES) return { rows: [], error: `The file is too large (limit ${Math.round(MAX_CSV_BYTES / 1000)} KB).` };
   const text = input.replace(/^﻿/, "");
   const delimiter = detectDelimiter(text.split(/\r?\n/, 1)[0] ?? "");
@@ -58,7 +58,7 @@ export function parseCsv(input: string): { rows: string[][]; error?: string } {
   }
   if (quoted) return { rows: [], error: "A quoted value is missing its closing quote." };
   if (cell !== "" || row.length) endRow();
-  if (rows.length > MAX_CSV_ROWS + 1) return { rows: [], error: `Too many rows (limit ${MAX_CSV_ROWS}).` };
+  if (rows.length > maxRows + 1) return { rows: [], error: `Too many rows (limit ${maxRows}).` };
   return { rows };
 }
 

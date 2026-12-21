@@ -29,10 +29,14 @@ const CARDS: Record<"facebook" | "instagram" | "youtube", CardDef[]> = {
   facebook: [
     { key: "followers", label: "Followers", compact: true },
     { key: "newFollowers", label: "New Followers", format: "signed" },
-    { key: "reach", label: "Reach (unique viewers)", compact: true },
     { key: "impressions", label: "Views", compact: true },
     { key: "engagement", label: "Engagement", compact: true },
     { key: "engagementRate", label: "Engagement Rate", format: "percent" },
+    { key: "profileVisits", label: "Page Visits" },
+    { key: "clicks", label: "Link Clicks" },
+    { key: "likes", label: "Reactions" },
+    { key: "comments", label: "Comments" },
+    { key: "shares", label: "Shares" },
     { key: "postCount", label: "Posts published" },
   ],
   instagram: [
@@ -62,6 +66,12 @@ const CARDS: Record<"facebook" | "instagram" | "youtube", CardDef[]> = {
     { key: "engagement", label: "Engagement" },
   ],
 };
+
+const POST_KEYS: MetricKey[] = ["likes", "comments", "shares", "saves"];
+function postSum(posts: PostJson[], key: MetricKey): number | null {
+  const vals = posts.map((p) => (key === "likes" ? p.likes : key === "comments" ? p.comments : key === "shares" ? p.shares : p.saves)).filter((v): v is number => v !== null);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+}
 
 const SUM_KEYS: MetricKey[] = ["followers", "newFollowers", "impressions", "reach", "engagement", "likes", "comments", "shares", "clicks", "saves", "profileVisits", "videoViews", "watchTimeMin", "returningViewers", "postCount"];
 
@@ -115,7 +125,7 @@ export function PlatformAnalytics({
     { key: "name", header: "Page", sortable: true, sortValue: (r) => r.name, render: (r) => <span className="font-medium">{r.name}</span> },
     { key: "followers", header: "Followers", align: "right", sortable: true, sortValue: (r) => r.followers, render: (r) => formatMetric(r.followers) },
     { key: "new", header: "New", align: "right", sortable: true, sortValue: (r) => r.newFollowers, render: (r) => formatMetric(r.newFollowers, "signed") },
-    ...(isMetricProvided(platform, "reach") ? [{ key: "reach", header: "Reach", align: "right" as const, sortable: true, sortValue: (r: ComparedRow) => r.reach, render: (r: ComparedRow) => formatMetric(r.reach, "number", true) }] : []),
+    ...(platform !== "FACEBOOK" && isMetricProvided(platform, "reach") ? [{ key: "reach", header: "Reach", align: "right" as const, sortable: true, sortValue: (r: ComparedRow) => r.reach, render: (r: ComparedRow) => formatMetric(r.reach, "number", true) }] : []),
     ...(isMetricProvided(platform, "impressions") ? [{ key: "imp", header: "Views", align: "right" as const, sortable: true, sortValue: (r: ComparedRow) => r.impressions, render: (r: ComparedRow) => formatMetric(r.impressions, "number", true) }] : []),
     ...(isMetricProvided(platform, "videoViews") ? [{ key: "vv", header: "Views", align: "right" as const, sortable: true, sortValue: (r: ComparedRow) => r.videoViews, render: (r: ComparedRow) => formatMetric(r.videoViews, "number", true) }] : []),
     { key: "eng", header: "Engagement", align: "right", sortable: true, sortValue: (r) => r.engagement, render: (r) => formatMetric(r.engagement, "number", true) },
@@ -142,22 +152,24 @@ export function PlatformAnalytics({
 
       <section aria-label={`${title} key metrics`} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {CARDS[extraMetrics].map((c, i) => {
-          const value = aggregateMetric(platform, rows, c.key);
+          const daily = aggregateMetric(platform, rows, c.key);
+          const fromPosts = daily === null && POST_KEYS.includes(c.key) ? postSum(data.posts, c.key) : null;
+          const value = daily ?? fromPosts;
           const provided = isMetricProvided(platform, c.key);
-          const delta = previousRows ? deltaPct(value, aggregateMetric(platform, previousRows, c.key)) : undefined;
+          const delta = previousRows && fromPosts === null ? deltaPct(value, aggregateMetric(platform, previousRows, c.key)) : undefined;
           return (
             <MetricCard
               key={c.key}
               featured={i === 0}
               index={i}
-              label={c.label}
+              label={fromPosts !== null ? `${c.label} (posts)` : c.label}
               value={provided ? value : null}
               format={c.format}
               compact={c.compact}
               delta={provided ? delta : undefined}
               reason={provided ? "no_data" : "not_provided"}
               platformLabel={platformLabel(platform)}
-              info={`${catalog.provides[c.key] ? `Source: ${catalog.provides[c.key]}. ` : ""}${FORMULAS[c.key] ?? ""}`.trim() || undefined}
+              info={fromPosts !== null ? "Lifetime totals of the posts published in this period (Meta's and YouTube's exports give these per post, not per day)." : `${catalog.provides[c.key] ? `Source: ${catalog.provides[c.key]}. ` : ""}${FORMULAS[c.key] ?? ""}`.trim() || undefined}
             />
           );
         })}
@@ -210,7 +222,10 @@ function PostMiniTable({ posts, showViews, emptyText }: { posts: PostJson[]; sho
             </p>
             <p className="mt-1 text-xs tabular-nums text-muted">
               {showViews ? <>{formatMetric(p.views, "number", true)} views · </> : null}
-              {formatMetric(p.likes)} likes · {formatMetric(p.comments)} comments · {formatMetric(p.shares)} shares · {formatMetric(p.engagementRate, "percent")} ER
+              {formatMetric(p.likes)} likes · {formatMetric(p.comments)} comments · {formatMetric(p.shares)} shares
+              {p.saves !== null ? <> · {formatMetric(p.saves)} saves</> : null}
+              {p.reach !== null ? <> · {formatMetric(p.reach, "number", true)} reach</> : null}
+              {p.clicks !== null ? <> · {formatMetric(p.clicks)} clicks</> : null} · {formatMetric(p.engagementRate, "percent")} ER
             </p>
           </div>
         </li>

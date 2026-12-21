@@ -122,6 +122,7 @@ model Channel {
   periodStats      WebsitePeriodStat[]
   posts            Post[]
   channelAudiences ChannelAudience[]
+  dailyBreakdowns  ChannelDailyBreakdown[]
 
   @@unique([platform, name])
   @@index([platform])
@@ -258,6 +259,23 @@ model WebsiteDailyMetric {
 
   @@unique([propertyChannelId, date])
   @@index([date])
+}
+
+/// One row per channel per day per key (YouTube traffic source / country views).
+model ChannelDailyBreakdown {
+  id        String   @id @default(cuid())
+  channelId String
+  date      DateTime
+  /// SOURCE | COUNTRY
+  dimension String
+  key       String
+  value     Int
+  source    String   @default("import")
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, dimension, date, key])
+  @@index([channelId, dimension, date])
 }
 
 /// GA4 traffic sources and landing pages, one row per day per key.

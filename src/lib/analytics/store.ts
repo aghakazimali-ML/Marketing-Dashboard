@@ -91,10 +91,10 @@ export async function importAnalytics(parsed: ParsedAnalytics, target: { channel
   return summary;
 }
 
-export async function listStatPeriods(channelId?: string) {
+export async function listStatPeriods(channelId?: string, platform: "WEBSITE" | "YOUTUBE" = "WEBSITE") {
   const rows = await prisma.websitePeriodStat.groupBy({
     by: ["channelId", "periodStart", "periodEnd"],
-    where: channelId ? { channelId } : {},
+    where: { channel: { platform }, ...(channelId ? { channelId } : {}) },
     orderBy: [{ periodEnd: "desc" }, { periodStart: "desc" }],
   });
   return rows.map((r) => ({ channelId: r.channelId, start: iso(r.periodStart), end: iso(r.periodEnd) }));
@@ -106,7 +106,7 @@ export async function getStats(channelId: string, start: string, end: string) {
     orderBy: { value: "desc" },
     take: 5000,
   });
-  const out: Partial<Record<StatKind, { key: string; value: number }[]>> = {};
-  for (const r of rows) (out[r.kind as StatKind] ??= []).push({ key: r.key, value: r.value });
+  const out: Record<string, { key: string; value: number }[]> = {};
+  for (const r of rows) (out[r.kind] ??= []).push({ key: r.key, value: r.value });
   return out;
 }
