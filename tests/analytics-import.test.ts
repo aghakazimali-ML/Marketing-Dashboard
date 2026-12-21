@@ -70,3 +70,14 @@ describe("GA4 reports snapshot", () => {
     expect(stats.SESSIONS_BY_CHANNEL?.[0]).toEqual({ key: "Direct", value: 60 });
   });
 });
+
+describe("Traffic acquisition report", () => {
+  it("reads engaged sessions, key events and engagement time per channel", () => {
+    const p = parseAnalyticsCsv("# Traffic acquisition: Session primary channel group (Default Channel Group)\n# Property: x.test\n# ----\n#\n# All Users\n" + P +
+      "Session primary channel group (Default Channel Group),Sessions,Engaged sessions,Engagement rate,Average online session engagement,Online session events,Event count,Key events,Session key event rate,Total revenue\nDirect,100,40,0.4,22.5,4,300,12,0.1,0\n");
+    expect(p.stats.SESSIONS_BY_CHANNEL).toEqual([{ key: "Direct", value: 100 }]);
+    expect(p.stats.ENGAGED_SESSIONS_BY_CHANNEL).toEqual([{ key: "Direct", value: 40 }]);
+    expect(p.stats.KEY_EVENTS_BY_CHANNEL).toEqual([{ key: "Direct", value: 12 }]);
+    expect(p.stats.SESSION_ENGAGEMENT_SEC_BY_CHANNEL).toEqual([{ key: "Direct", value: 22.5 }]);
+  });
+});

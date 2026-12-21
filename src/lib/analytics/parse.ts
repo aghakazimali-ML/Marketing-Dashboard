@@ -122,7 +122,12 @@ export function parseAnalyticsCsv(text: string): ParsedAnalytics {
         if (target.has(idx)) throw new AnalyticsError(`Day ${r[0]} appears twice in the ${h1} table.`);
         target.set(idx, v);
       }
-    } else if (h0.startsWith("Session primary channel group") && h1 === "Sessions") sumTable("SESSIONS_BY_CHANNEL");
+    } else if (h0.startsWith("Session primary channel group") && h1 === "Sessions") {
+      sumTable("SESSIONS_BY_CHANNEL");
+      extra("ENGAGED_SESSIONS_BY_CHANNEL", "Engaged sessions");
+      extra("KEY_EVENTS_BY_CHANNEL", "Key events");
+      extra("SESSION_ENGAGEMENT_SEC_BY_CHANNEL", "Average online session engagement", "first");
+    }
     else if (h0.startsWith("First user primary channel group") && h1 === "New users") sumTable("NEW_USERS_BY_CHANNEL");
     else if (h0 === "Country ID" && h1 === "Active users") sumTable("USERS_BY_COUNTRY");
     else if (h0 === "Page title and screen class" && h1 === "Views") {

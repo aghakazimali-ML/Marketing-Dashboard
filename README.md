@@ -148,6 +148,7 @@ Proprietary notice in [LICENSE](LICENSE) (internal use by NETS International): r
 ## Google Analytics data
 
 **Add data → Google Analytics** takes the CSV from GA4 *Reports → Reports snapshot → Share → Download file → CSV*.
+The **Traffic acquisition** report (*Reports → Acquisition → Traffic acquisition → Share → Download CSV*) adds engaged sessions, key events and engagement time per channel. The Website page shows engagement rate and a per-channel bounce rate (100 − engagement rate, which is how GA4 defines it) next to them. GA4 gives the overall bounce rate only for a whole period, never per day.
 Daily active and new users are stored per date (shown on the Website page and filterable by date range; days that already
 hold fetched or hand-entered numbers are kept). Tables GA4 only gives for a whole period (channels, countries, pages,
 events, key events, overall bounce rate) are stored with their period and shown in "Google Analytics period report".

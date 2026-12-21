@@ -15,9 +15,19 @@ type Payload = {
   channelName: string | null;
 };
 
-type Table = { id: string; title: string; hint: string; first: string; cols: { kind: StatKind; header: string; format?: "duration" }[] };
+type Col = { kind: StatKind; header: string; format?: "duration" } | { header: string; format: "percent"; calc: (v: (number | null)[]) => number | null };
+type Table = { id: string; title: string; hint: string; first: string; cols: Col[] };
+const leadKind = (t: Table) => (t.cols[0] as { kind: StatKind }).kind;
+const engagement = (v: (number | null)[]) => (v[0] && v[1] !== null ? Math.round((v[1] / v[0]) * 1000) / 10 : null);
 const TABLES: Table[] = [
-  { id: "sessions", title: STAT_LABEL.SESSIONS_BY_CHANNEL, hint: "Sessions by default channel group", first: "Channel", cols: [{ kind: "SESSIONS_BY_CHANNEL", header: "Sessions" }] },
+  { id: "sessions", title: STAT_LABEL.SESSIONS_BY_CHANNEL, hint: "Sessions by default channel group", first: "Channel", cols: [
+      { kind: "SESSIONS_BY_CHANNEL", header: "Sessions" },
+      { kind: "ENGAGED_SESSIONS_BY_CHANNEL", header: "Engaged" },
+      { kind: "KEY_EVENTS_BY_CHANNEL", header: "Key events" },
+      { kind: "SESSION_ENGAGEMENT_SEC_BY_CHANNEL", header: "Avg. engagement", format: "duration" },
+      { header: "Engagement rate", format: "percent", calc: (v) => engagement(v) },
+      { header: "Bounce rate", format: "percent", calc: (v) => { const e = engagement(v); return e === null ? null : Math.round((100 - e) * 10) / 10; } },
+    ] },
   { id: "newusers", title: STAT_LABEL.NEW_USERS_BY_CHANNEL, hint: "How new users first found you", first: "Channel", cols: [{ kind: "NEW_USERS_BY_CHANNEL", header: "New users" }] },
   { id: "country", title: STAT_LABEL.USERS_BY_COUNTRY, hint: "Active users by country code", first: "Country", cols: [{ kind: "USERS_BY_COUNTRY", header: "Users" }] },
   {
@@ -38,10 +48,13 @@ const TABLES: Table[] = [
 
 type Merged = { key: string; v: (number | null)[] };
 function merge(t: Table, stats: Payload["stats"]): Merged[] {
-  const lead = stats[t.cols[0].kind];
+  const lead = stats[leadKind(t)];
   if (!lead?.length) return [];
-  const maps = t.cols.map((c) => new Map((stats[c.kind] ?? []).map((r) => [r.key, r.value])));
-  return lead.map((r) => ({ key: r.key, v: maps.map((m, i) => (i === 0 ? r.value : (m.get(r.key) ?? null))) }));
+  const maps = t.cols.map((c) => ("kind" in c ? new Map((stats[c.kind] ?? []).map((r) => [r.key, r.value])) : null));
+  return lead.map((r) => {
+    const base = maps.map((m, i) => (!m ? null : i === 0 ? r.value : (m.get(r.key) ?? null)));
+    return { key: r.key, v: t.cols.map((c, i) => ("calc" in c ? c.calc(base) : base[i])) };
+  });
 }
 
 /** GA4 tables that Google only exports for a whole period. Shown with their own period, not the date picker's. */
@@ -67,12 +80,12 @@ export function PeriodStats() {
   const colsFor = (t: Table): Column<Merged>[] => [
     { key: "key", header: t.first, render: (r) => <span title={r.key} className="block max-w-[14rem] truncate font-medium sm:max-w-sm">{r.key}</span> },
     ...t.cols.map((c, i): Column<Merged> => ({
-      key: c.kind,
+      key: "kind" in c ? c.kind : c.header,
       header: c.header,
       align: "right",
       sortable: true,
       sortValue: (r) => r.v[i],
-      render: (r) => (r.v[i] === null ? "—" : c.format === "duration" ? formatMetric(r.v[i], "duration") : formatMetric(r.v[i])),
+      render: (r) => (r.v[i] === null ? "—" : c.format === "duration" ? formatMetric(r.v[i], "duration") : c.format === "percent" ? formatMetric(r.v[i], "percent") : formatMetric(r.v[i])),
     })),
   ];
 
