@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/layout/app-shell";
+import { YoutubePeriodReport } from "@/components/youtube/period-report";
 import { PlatformAnalytics } from "@/components/platform/platform-analytics";
 
 export default function YouTubePage() {
@@ -15,6 +16,7 @@ export default function YouTubePage() {
         subtitle="Subscribers, views, watch time, and top videos"
         extraMetrics="youtube"
       />
+      <div className="mt-6"><YoutubePeriodReport /></div>
     </AppShell>
   );
 }
