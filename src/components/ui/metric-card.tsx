@@ -47,7 +47,7 @@ export function MetricCard({
   const reasonText = nullReasonText(reason, platformLabel);
 
   return (
-    <div className={clsx("crazy-card hover-lift rise p-5 max-sm:p-3.5", featured && "card-featured")} style={{ "--i": index } as CSSProperties}>
+    <div className={clsx("crazy-card hover-lift rise min-w-0 p-5 max-sm:p-3.5", featured && "card-featured")} style={{ "--i": index } as CSSProperties}>
       <div className="flex items-start justify-between gap-2">
         <p className={clsx("text-sm font-medium", featured ? "text-white/85" : "text-muted")}>{label}</p>
         {info ? (
@@ -57,7 +57,7 @@ export function MetricCard({
           </span>
         ) : null}
       </div>
-      <div className="mt-2 flex items-end justify-between gap-2">
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
         <p
           className={clsx("text-4xl font-semibold tracking-tight tabular-nums max-sm:text-2xl", empty ? "text-muted" : featured ? "text-white" : "text-navy-900")}
           title={empty ? reasonText : undefined}

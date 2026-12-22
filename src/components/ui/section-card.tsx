@@ -12,7 +12,7 @@ export function SectionCard({
   action?: React.ReactNode;
 }) {
   return (
-    <section className="crazy-card rise min-w-0 p-6">
+    <section className="crazy-card rise min-w-0 p-6 max-sm:p-4">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-lg text-navy-900">{title}</h2>
