@@ -50,9 +50,9 @@ function DataContent() {
   return (
     <div className="space-y-5">
       <Notice>New data is <strong>added to</strong> what is already stored; nothing is removed. Days you type in are marked <strong>Manual</strong> and are never overwritten by an uploaded file.</Notice>
-      <div role="tablist" aria-label="Kind of data" className="flex flex-wrap gap-1 rounded-full border border-line bg-card p-1 sm:inline-flex">
+      <div role="tablist" aria-label="Kind of data" className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-card p-1 sm:inline-flex">
         {TABS.map((t) => (
-          <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={clsx("rounded-full px-4 py-2 text-sm font-medium", tab === t.id ? "bg-teal-600 text-on-accent" : "text-muted hover:text-ink")}>
+          <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={clsx("shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium", tab === t.id ? "bg-teal-600 text-on-accent" : "text-muted hover:text-ink")}>
             {t.label}
           </button>
         ))}

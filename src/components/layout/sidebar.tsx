@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import clsx from "clsx";
 import {
   LayoutDashboard,
@@ -19,8 +20,12 @@ import {
   Settings,
   PenLine,
   Search,
+  Menu,
+  X,
+  KeyRound,
+  LogOut,
 } from "lucide-react";
-import { useAuth } from "@/components/providers/auth-provider";
+import { useAuth, useSession } from "@/components/providers/auth-provider";
 import { useDateRange } from "@/components/providers/date-range-provider";
 import { SidebarUser } from "@/components/layout/user-menu";
 import { DASHBOARD_NAME } from "@/lib/brand";
@@ -51,26 +56,113 @@ const NAV: {
   { href: "/settings", label: "Settings", icon: Settings, adminOnly: true, noRange: true },
 ];
 
+const isActiveFor = (pathname: string, href: string) =>
+  href === "/" ? pathname === "/" : href === "/linkedin" ? pathname === "/linkedin" : pathname === href || pathname.startsWith(`${href}/`);
+
+const BOTTOM = ["/", "/linkedin", "/youtube", "/website"];
+
+/** Phones and small tablets: a slim top bar, a fixed bottom tab bar for the main pages, and a menu with everything else. */
+function MobileNav() {
+  const pathname = usePathname();
+  const user = useAuth();
+  const { signOut } = useSession();
+  const { search } = useDateRange();
+  // Open only for the page it was opened on, so choosing a link closes the menu.
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const open = openPath === pathname;
+  const setOpen = useCallback((v: boolean) => setOpenPath(v ? pathname : null), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [open, setOpen]);
+  const items = NAV.filter((item) => !item.adminOnly || user?.role === "ADMIN");
+  const href = (item: (typeof NAV)[number]) => `${item.href}${item.noRange ? "" : search}`;
+  const bottom = BOTTOM.map((h) => items.find((i) => i.href === h)).filter((i): i is (typeof NAV)[number] => Boolean(i));
+  const inBottom = bottom.some((i) => isActiveFor(pathname, i.href));
+
+  return (
+    <div className="lg:hidden">
+      <div className="app-sidebar flex items-center justify-between gap-3 border-r-0 border-b border-[var(--line)] px-4 py-2">
+        <Link href={`/${search}`} aria-label={`${DASHBOARD_NAME} overview`}>
+          <BrandLogo priority className="w-14 rounded-xl p-1" />
+        </Link>
+        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className="flex size-11 items-center justify-center rounded-full border border-line bg-card text-navy-900">
+          <Menu size={20} aria-hidden="true" />
+        </button>
+      </div>
+
+      <nav aria-label="Main" className="app-sidebar fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-r-0 border-[var(--line)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+        {bottom.map((item) => {
+          const Icon = item.icon;
+          const active = isActiveFor(pathname, item.href);
+          return (
+            <Link key={item.href} href={href(item)} aria-current={active ? "page" : undefined} className={clsx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active ? "text-teal-600" : "text-muted")}>
+              <Icon size={20} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
+              {item.label}
+            </Link>
+          );
+        })}
+        <button type="button" onClick={() => setOpen(true)} className={clsx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", !inBottom ? "text-teal-600" : "text-muted")}>
+          <Menu size={20} aria-hidden="true" />
+          More
+        </button>
+      </nav>
+
+      {open ? (
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Menu">
+          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
+          <div className="app-sidebar absolute inset-y-0 right-0 flex w-[min(20rem,88vw)] flex-col overflow-y-auto border-l border-[var(--line)] shadow-2xl">
+            <div className="flex items-center justify-between px-4 py-3">
+              <p className="text-sm font-semibold text-navy-900">{DASHBOARD_NAME}</p>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex size-11 items-center justify-center rounded-full border border-line bg-card text-navy-900">
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <ul className="flex-1 space-y-1 px-3 pb-4">
+              {items.map((item) => {
+                const Icon = item.icon;
+                const active = isActiveFor(pathname, item.href);
+                return (
+                  <li key={item.href}>
+                    <Link href={href(item)} aria-current={active ? "page" : undefined} className={clsx("flex min-h-12 items-center gap-3 rounded-2xl px-4 text-base font-medium", active ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-text,#fff)]" : "text-navy-900 hover:bg-[var(--nav-hover)]")}>
+                      <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex gap-2 border-t border-[var(--line)] p-4">
+              <Link href="/account" className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-card text-sm font-medium text-navy-900"><KeyRound size={16} aria-hidden="true" /> Account</Link>
+              <button type="button" onClick={() => void signOut()} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-card text-sm font-medium text-navy-900"><LogOut size={16} aria-hidden="true" /> Sign out</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function Sidebar() {
   const pathname = usePathname();
   const user = useAuth();
   const { search } = useDateRange();
 
   return (
-    <aside className="app-sidebar flex w-64 shrink-0 flex-col max-lg:w-full lg:sticky lg:top-0 lg:h-screen" aria-label="Primary">
-      <div className="px-4 pt-5 pb-2 max-lg:px-4 max-lg:py-3">
+    <>
+      <MobileNav />
+    <aside className="app-sidebar hidden w-64 shrink-0 flex-col lg:sticky lg:top-0 lg:flex lg:h-screen" aria-label="Primary">
+      <div className="px-4 pt-5 pb-2">
         <Link href={`/${search}`} aria-label={`${DASHBOARD_NAME} overview`} className="block">
-          <BrandLogo priority className="w-full p-3 max-lg:w-24 max-lg:rounded-2xl max-lg:p-1.5" />
+          <BrandLogo priority className="w-full p-3" />
         </Link>
       </div>
-      <nav className="relative flex-1 space-y-0.5 overflow-y-auto px-3 py-4 max-lg:flex max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:space-y-0 max-lg:py-2">
+      <nav className="relative flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
         {NAV.filter((item) => !item.adminOnly || user?.role === "ADMIN").map((item) => {
-          const isActive =
-            item.href === "/"
-              ? pathname === "/"
-              : item.href === "/linkedin"
-                ? pathname === "/linkedin"
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const isActive = isActiveFor(pathname, item.href);
           const Icon = item.icon;
           return (
             <Link
@@ -90,5 +182,6 @@ export function Sidebar() {
       </nav>
       <SidebarUser />
     </aside>
+    </>
   );
 }

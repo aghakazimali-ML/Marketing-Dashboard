@@ -125,7 +125,7 @@ function OverviewContent() {
         <FirstRunChecklist hasChannels={data.hasChannels} hasData={hasAnyValue} isAdmin={user?.role === "ADMIN"} />
       ) : null}
 
-      <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <section aria-label="Key metrics" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         {card("Total Followers", "followers", { featured: true, index: 0, compact: true, info: "Lifetime total: the latest follower count of every page. It does not change with the date range; New Followers shows growth inside the range." })}
         {card("Impressions", "impressions", { index: 1, compact: true, info: "Views/impressions as each platform reports them. YouTube does not provide impressions, so it is excluded." })}
         {card("Reach", "reach", { index: 2, compact: true, info: "Unique accounts reached, where the platform provides it." })}
