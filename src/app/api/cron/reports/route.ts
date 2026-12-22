@@ -3,7 +3,7 @@ import { safeEqual } from "@/lib/auth/accounts";
 import { sendDueDigest } from "@/lib/reports/digest";
 import { logger, errorFields } from "@/lib/logger";
 
-/** Call daily (same secret as /api/cron/sync). Sends the email digest only when one is due. */
+/** Call daily (same secret as CRON_SECRET). Sends the email digest only when one is due. */
 export async function POST(req: NextRequest) {
   const secret = process.env.CRON_SECRET?.trim();
   if (!secret || secret.length < 16) return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 });

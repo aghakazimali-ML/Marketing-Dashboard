@@ -37,7 +37,7 @@ export function PostsForm({ channels }: { channels: Channel[] }) {
     void load();
   }, [load]);
 
-  if (list.length === 0) return <Notice>Add a channel under Pages & Fetch first, or use Import CSV with “create missing channels”.</Notice>;
+  if (list.length === 0) return <Notice>Add a page under Pages first, or use Import CSV with “create missing channels”.</Notice>;
 
   function reset() {
     setEditing(null);

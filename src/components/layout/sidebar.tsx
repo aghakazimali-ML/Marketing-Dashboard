@@ -13,7 +13,7 @@ import {
   Globe,
   Images,
   FileBarChart,
-  RefreshCw,
+  Layers,
   ShieldCheck,
   BrainCircuit,
   Settings,
@@ -46,7 +46,7 @@ const NAV: {
   { href: "/posts", label: "Posts", icon: Images },
   { href: "/reports", label: "Reports", icon: FileBarChart },
   { href: "/data", label: "Add data", icon: PenLine, adminOnly: true, noRange: true },
-  { href: "/sync", label: "Pages & Fetch", icon: RefreshCw, noRange: true },
+  { href: "/sync", label: "Pages", icon: Layers, noRange: true },
   { href: "/team", label: "Team & Access", icon: ShieldCheck, adminOnly: true, noRange: true },
   { href: "/settings", label: "Settings", icon: Settings, adminOnly: true, noRange: true },
 ];

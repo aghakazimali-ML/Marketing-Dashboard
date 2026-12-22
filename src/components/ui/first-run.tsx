@@ -4,16 +4,15 @@ import { SectionCard } from "@/components/ui/section-card";
 
 type Step = { label: string; done: boolean; href?: string; hint: string };
 
-/** Overview checklist shown until at least one channel is connected and data has been fetched. */
+/** Overview checklist shown until at least one page exists and data has been added. */
 export function FirstRunChecklist({ hasChannels, hasData, isAdmin }: { hasChannels: boolean; hasData: boolean; isAdmin: boolean }) {
   const steps: Step[] = [
-    { label: "Connect your first channel", done: hasChannels, href: "/sync", hint: "Add a LinkedIn page, Facebook page, Instagram account, YouTube channel or GA4 property on Pages & Fetch." },
-    { label: "Fetch your data", done: hasData, href: "/sync", hint: "Click “Fetch All Data”. The first fetch backfills about 90 days where the platform allows it." },
+    { label: "Add your pages", done: hasChannels, href: "/sync", hint: "Add each LinkedIn page, Facebook page, Instagram account, YouTube channel and website on the Pages screen." },
+    { label: "Add your data", done: hasData, href: "/data", hint: "Type in daily, weekly or monthly numbers, or upload a CSV or platform file. New data is added to what is already stored." },
     { label: "Invite your team", done: false, href: "/team", hint: "Add analysts so they can view dashboards and reports (optional)." },
-    { label: "Set up a daily fetch", done: false, href: "/sync", hint: "Call the scheduled-fetch endpoint once a day so data refreshes without anyone clicking." },
   ];
   return (
-    <SectionCard title="Get started" subtitle={isAdmin ? "Four quick steps to a working dashboard" : "An administrator needs to connect channels before data appears here"}>
+    <SectionCard title="Get started" subtitle={isAdmin ? "Three quick steps to a working dashboard" : "An administrator needs to add data before it appears here"}>
       <ol className="space-y-3">
         {steps.map((s, i) => (
           <li key={s.label} className="flex gap-3">

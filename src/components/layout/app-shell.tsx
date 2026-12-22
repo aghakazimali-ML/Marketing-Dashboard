@@ -2,7 +2,6 @@
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { DateRangePicker } from "@/components/layout/date-range-picker";
-import { FetchAllButton } from "@/components/layout/fetch-all-button";
 import { UserMenu } from "@/components/layout/user-menu";
 
 /**
@@ -35,7 +34,6 @@ export function AppShell({
                 </div>
                 <UserMenu />
               </div>
-              <FetchAllButton />
             </div>
             {hideRange ? null : <DateRangePicker />}
           </div>

@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { SOCIAL_FIELDS, WEBSITE_FIELDS, dayString, parseDay, parseValues } from "@/lib/manual/fields";
+import { PERIODS, SOCIAL_FIELDS, WEBSITE_FIELDS, dayString, parseDay, parseValues, periodDays } from "@/lib/manual/fields";
 import { bad, guard, idSchema, respond } from "@/lib/manual/http";
-import { deleteDay, getDay, listRecentDays, requireChannel, saveSocialDay, saveWebsiteDay } from "@/lib/manual/service";
+import { deleteDay, getDay, listRecentDays, requireChannel, savePeriod, saveSocialDay, saveWebsiteDay } from "@/lib/manual/service";
 
 const kindSchema = z.enum(["social", "website"]);
 const putSchema = z.object({
@@ -12,6 +12,8 @@ const putSchema = z.object({
   channelId: idSchema,
   date: z.string(),
   values: z.record(z.string(), z.union([z.number(), z.string(), z.null()])),
+  period: z.enum(PERIODS).optional(),
+  overwrite: z.boolean().optional(),
 });
 
 /** GET ?kind&channelId[&date]: one stored day (with where it came from) or the most recent days. */
@@ -45,6 +47,14 @@ export async function PUT(req: NextRequest) {
     const { values, errors } = parseValues(body.data.kind === "social" ? SOCIAL_FIELDS : WEBSITE_FIELDS, body.data.values);
     if (errors.length) return bad(errors[0]);
     const ch = await requireChannel(prisma, body.data.channelId, body.data.kind);
+    const period = body.data.period ?? "day";
+    if (period !== "day") {
+      const days = periodDays(period, d.date);
+      if (days[days.length - 1].getTime() > Date.now()) return bad(`That ${period} is not over yet. Choose a ${period} that has finished.`);
+      const r = await savePeriod(prisma, body.data.kind, ch.id, days, values, Boolean(body.data.overwrite));
+      await audit("data.manual_saved", { req, actor: g.session, target: `${ch.name} ${dayString(days[0])}..${dayString(days[days.length - 1])}`, meta: { kind: body.data.kind, period, fields: r.fields } });
+      return NextResponse.json({ ok: true, ...r });
+    }
     if (body.data.kind === "social") await saveSocialDay(prisma, ch.id, d.date, values);
     else await saveWebsiteDay(prisma, ch.id, d.date, values);
     await audit("data.manual_saved", { req, actor: g.session, target: `${ch.name} ${dayString(d.date)}`, meta: { kind: body.data.kind, fields: Object.keys(values) } });

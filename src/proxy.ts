@@ -16,7 +16,6 @@ const PUBLIC_PATHS = [
   "/privacy",
   "/api/health",
   // Authenticated by their own secret / signature, not the session cookie:
-  "/api/cron/sync",
   "/api/cron/reports",
   "/api/v1", // API keys
 ];

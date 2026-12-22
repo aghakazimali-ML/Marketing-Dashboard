@@ -65,7 +65,7 @@ function PostsContent() {
       {data ? (
         <SectionCard title={`${data.posts.length} posts`} subtitle="Posts with no value for a metric show “—”, never zero">
           {data.posts.length === 0 ? (
-            <EmptyState title="No posts in this period" body="Posts appear after a fetch finds content published in the selected range." action={{ label: "Go to Pages & Fetch", href: "/sync" }} />
+            <EmptyState title="No posts in this period" body="Posts appear after you add or upload posts published in the selected range." action={{ label: "Add data", href: "/data" }} />
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
