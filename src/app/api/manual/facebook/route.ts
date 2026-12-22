@@ -23,10 +23,13 @@ export async function POST(req: NextRequest) {
     if (channelId && !channelId.success) return bad("Invalid page.");
     const newName = typeof form?.get("newName") === "string" ? (form!.get("newName") as string) : undefined;
     const platform = form?.get("platform") === "INSTAGRAM" ? "INSTAGRAM" : "FACEBOOK";
+    const rawTotal = form?.get("totalFollowers");
+    const total = typeof rawTotal === "string" && rawTotal.trim() ? Number(rawTotal.replace(/[, ]/g, "")) : undefined;
+    if (total !== undefined && (!Number.isInteger(total) || total < 0 || total > 1_000_000_000)) return bad("Total followers must be a whole number.");
     const dryRun = form?.get("dryRun") !== "false";
     try {
       const parsed = parseFacebookCsvs(await Promise.all(files.map(async (f) => ({ name: f.name.slice(0, 80), text: decodeText(new Uint8Array(await f.arrayBuffer())) }))));
-      const summary = await importFacebook(parsed, { channelId: channelId?.data, newName }, dryRun, platform);
+      const summary = await importFacebook(parsed, { channelId: channelId?.data, newName }, dryRun, platform, total);
       if (summary.written) {
         await audit("data.imported", { req, actor: g.session, target: `${platform.toLowerCase()} ${summary.periodStart}..${summary.periodEnd}`, meta: { days: summary.days, files: summary.files.map((f) => f.label), channel: summary.channel.name } });
       }
