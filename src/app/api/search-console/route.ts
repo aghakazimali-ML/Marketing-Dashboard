@@ -19,12 +19,19 @@ export async function GET(req: NextRequest) {
   if (channelId && !channelId.success) return NextResponse.json({ error: "Invalid website." }, { status: 400 });
   const ch = channelId?.data;
 
-  const cur = rangeDays(range);
+  const coverage = await getCoverage(ch);
+  const asked = rangeDays(range);
+  // The data covers a fixed span (for example 1 Jan to the last export day). A range that reaches past it is trimmed to it,
+  // so "All Data" shows the whole stored span instead of warning about days that cannot exist.
+  const day = (k: string) => new Date(`${k}T00:00:00.000Z`);
+  const cur = {
+    startDay: coverage.first && asked.startDay < day(coverage.first) && asked.endDay >= day(coverage.first) ? day(coverage.first) : asked.startDay,
+    endDay: coverage.last && asked.endDay > day(coverage.last) && asked.startDay <= day(coverage.last) ? day(coverage.last) : asked.endDay,
+  };
   const pr = rangeDays(prev);
-  const [days, prevDays, coverage, channels] = await Promise.all([
+  const [days, prevDays, channels] = await Promise.all([
     getSearchDays(cur.startDay, cur.endDay, ch),
     getSearchDays(pr.startDay, pr.endDay, ch),
-    getCoverage(ch),
     prisma.channel.findMany({ where: { platform: "WEBSITE" }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
   return NextResponse.json({

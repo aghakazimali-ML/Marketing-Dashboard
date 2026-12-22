@@ -125,9 +125,24 @@ describe("API", () => {
     const body = await read.json();
     expect(body.totals).toMatchObject({ clicks: 30, impressions: 500 });
     expect(body.coverage).toMatchObject({ first: "2026-01-01", last: "2026-01-03", days: 3 });
+    // A range that starts before and ends after the stored days is trimmed to them: no "stored for 3 of 400 days" warning.
+    const wide = await (await getSummary(new NextRequest("http://localhost/api/search-console?preset=custom&from=2025-07-01&to=2026-12-22", { headers: { cookie: analyst } }))).json();
+    expect(wide).toMatchObject({ haveDays: 3, needDays: 3, range: { from: "2026-01-01", to: "2026-01-03" } });
 
     const rep = await (await getReports(new NextRequest("http://localhost/api/search-console/reports?dimension=PAGE", { headers: { cookie: admin } }))).json();
     expect(rep.rows[0].key).toBe("https://x.test/");
     expect((await getReports(new NextRequest("http://localhost/api/search-console/reports?dimension=BOGUS", { headers: { cookie: admin } }))).status).toBe(400);
+  });
+});
+
+describe("monthly Chart.csv", () => {
+  it("shares each month's totals evenly over its days and keeps the sums exact", () => {
+    const chart = "Date Range,Clicks,Impressions,CTR,Position\n2026-01-01 - 2026-01-31,2207,50692,4.35%,13.2\n2026-02-01 - 2026-02-28,2038,49986,4.08%,11.5\n";
+    const p = parseExportZip(zip({ ...OK, "Chart.csv": chart }));
+    expect(p.days).toHaveLength(59);
+    expect(p.days.slice(0, 31).reduce((s, d) => s + d.clicks, 0)).toBe(2207);
+    expect(p.days.slice(0, 31).reduce((s, d) => s + d.impressions, 0)).toBe(50692);
+    expect(p.days[31].position).toBe(11.5);
+    expect(p.warnings.join(" ")).toMatch(/grouped by month/);
   });
 });

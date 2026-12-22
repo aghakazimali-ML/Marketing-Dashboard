@@ -74,3 +74,19 @@ describe("uploading a later file", () => {
     expect(rows.map((r) => [r.followers, r.impressions])).toEqual([[100, 10], [101, 20], [150, 30], [151, null]]);
   });
 });
+
+describe("GA4 daily export with bounce rate", () => {
+  it("reads sessions, bounce rate (fraction or percent), duration and key events per day, and stores them", async () => {
+    const { parseAnalyticsCsv } = await import("@/lib/analytics/parse");
+    const { importAnalytics } = await import("@/lib/analytics/store");
+    const csv = "# Property: Site\n# Start date: 20260101\n# End date: 20260102\nDate,Sessions,Bounce rate,Average session duration,Key events\n20260101,100,0.5,60,4\n20260102,200,45%,70,6\n";
+    const p = parseAnalyticsCsv(csv);
+    expect(p.days.map((d) => [d.sessions, d.bounceRate, d.avgSessionDurationSec, d.conversions])).toEqual([[100, 50, 60, 4], [200, 45, 70, 6]]);
+    await prisma.websiteDailyMetric.deleteMany();
+    await prisma.channel.deleteMany();
+    const ch = await prisma.channel.create({ data: { platform: "WEBSITE", name: "Site" } });
+    await importAnalytics(p, { channelId: ch.id }, false);
+    const rows = await prisma.websiteDailyMetric.findMany({ orderBy: { date: "asc" } });
+    expect(rows.map((r) => [r.sessions, r.bounceRate])).toEqual([[100, 50], [200, 45]]);
+  });
+});

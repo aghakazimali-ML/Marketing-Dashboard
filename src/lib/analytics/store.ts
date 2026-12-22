@@ -69,11 +69,13 @@ export async function importAnalytics(parsed: ParsedAnalytics, target: { channel
       for (let i = 0; i < days.length; i += CHUNK) {
         const part = days.slice(i, i + CHUNK);
         await tx.$executeRaw`
-          INSERT INTO "WebsiteDailyMetric" ("id", "propertyChannelId", "date", "users", "newUsers", "source", "fetchedAt")
-          SELECT gen_random_uuid()::text, ${channelId}, d, u, n, 'import', now()
-          FROM unnest(${part.map((x) => x.date)}::timestamp[], ${part.map((x) => x.users)}::int[], ${part.map((x) => x.newUsers)}::int[]) AS t(d, u, n)
+          INSERT INTO "WebsiteDailyMetric" ("id", "propertyChannelId", "date", "users", "newUsers", "sessions", "bounceRate", "avgSessionDurationSec", "conversions", "source", "fetchedAt")
+          SELECT gen_random_uuid()::text, ${channelId}, d, u, n, s, b, a, c, 'import', now()
+          FROM unnest(${part.map((x) => x.date)}::timestamp[], ${part.map((x) => x.users)}::int[], ${part.map((x) => x.newUsers)}::int[], ${part.map((x) => x.sessions ?? null)}::int[], ${part.map((x) => x.bounceRate ?? null)}::float8[], ${part.map((x) => x.avgSessionDurationSec ?? null)}::float8[], ${part.map((x) => x.conversions ?? null)}::int[]) AS t(d, u, n, s, b, a, c)
           ON CONFLICT ("propertyChannelId", "date") DO UPDATE
-            SET "users" = COALESCE(EXCLUDED."users", "WebsiteDailyMetric"."users"), "newUsers" = COALESCE(EXCLUDED."newUsers", "WebsiteDailyMetric"."newUsers"), "fetchedAt" = now()
+            SET "users" = COALESCE(EXCLUDED."users", "WebsiteDailyMetric"."users"), "newUsers" = COALESCE(EXCLUDED."newUsers", "WebsiteDailyMetric"."newUsers"),
+                "sessions" = COALESCE(EXCLUDED."sessions", "WebsiteDailyMetric"."sessions"), "bounceRate" = COALESCE(EXCLUDED."bounceRate", "WebsiteDailyMetric"."bounceRate"),
+                "avgSessionDurationSec" = COALESCE(EXCLUDED."avgSessionDurationSec", "WebsiteDailyMetric"."avgSessionDurationSec"), "conversions" = COALESCE(EXCLUDED."conversions", "WebsiteDailyMetric"."conversions"), "fetchedAt" = now()
             WHERE "WebsiteDailyMetric"."source" = 'import'`;
       }
       for (const kind of STAT_KINDS) {

@@ -47,13 +47,13 @@ function WebsiteContent() {
 
   const sourceCols: Column<WebsiteMetrics["trafficSources"][number]>[] = [
     { key: "source", header: "Source", render: (r) => <span className="font-medium">{r.source}</span> },
-    { key: "users", header: "Users", align: "right", sortable: true, sortValue: (r) => r.users, render: (r) => formatMetric(r.users) },
+    { key: "users", header: w.pagesAreViews ? "Users (est.)" : "Users", align: "right", sortable: true, sortValue: (r) => r.users, render: (r) => formatMetric(r.users) },
     { key: "sessions", header: "Sessions", align: "right", sortable: true, sortValue: (r) => r.sessions, render: (r) => formatMetric(r.sessions) },
   ];
   const pageCols: Column<WebsiteMetrics["topLandingPages"][number]>[] = [
     { key: "page", header: w.pagesAreViews ? "Page" : "Landing page", render: (r) => <span className="font-mono text-xs">{r.page}</span> },
     { key: "sessions", header: w.pagesAreViews ? "Views" : "Sessions", align: "right", sortable: true, sortValue: (r) => r.sessions, render: (r) => formatMetric(r.sessions) },
-    { key: "bounce", header: "Bounce rate", align: "right", sortable: true, sortValue: (r) => r.bounceRate, render: (r) => formatMetric(r.bounceRate, "percent") },
+    { key: "bounce", header: w.pagesAreViews ? "Bounce rate (est.)" : "Bounce rate", align: "right", sortable: true, sortValue: (r) => r.bounceRate, render: (r) => formatMetric(r.bounceRate, "percent") },
   ];
 
   return (

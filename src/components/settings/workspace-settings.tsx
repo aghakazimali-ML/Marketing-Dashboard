@@ -93,7 +93,7 @@ export function WorkspaceSettings() {
             </div>
             <button type="submit" className={btn}>Save</button>
             <p className="text-xs text-muted sm:col-span-3">
-              Sent by a daily call to <code>/api/cron/reports</code> (same secret as the fetch). {s?.lastReportAt ? `Last sent ${format(new Date(s.lastReportAt), "MMM d, yyyy")}.` : "Nothing sent yet."}
+              Sent by a daily call to <code>/api/cron/reports</code> (authenticated with CRON_SECRET). {s?.lastReportAt ? `Last sent ${format(new Date(s.lastReportAt), "MMM d, yyyy")}.` : "Nothing sent yet."}
             </p>
           </form>
       </SectionCard>
