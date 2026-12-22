@@ -13,7 +13,7 @@ import { formatMetric } from "@/lib/metrics/format";
 import { deltaPct } from "@/lib/metrics/totals";
 import type { WebsiteMetrics } from "@/lib/metrics/queries";
 
-type WebsitePayload = { website: { current: WebsiteMetrics; previous: WebsiteMetrics | null } };
+type WebsitePayload = { website: { current: WebsiteMetrics; previous: WebsiteMetrics | null }; shownRange?: { from: string; to: string } | null };
 
 export default function WebsitePage() {
   return (
@@ -58,6 +58,11 @@ function WebsiteContent() {
 
   return (
     <div className="space-y-6">
+      {data.shownRange ? (
+        <p role="status" className="rounded-2xl border border-line bg-sand-50 px-4 py-3 text-sm text-muted">
+          Website data is stored from {data.shownRange.from} to {data.shownRange.to}, so that is the period shown below.
+        </p>
+      ) : null}
       <section aria-label="Website key metrics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard featured index={0} label="Users" value={w.users} compact delta={d("users")} reason={reason} info="Source: GA4 activeUsers, summed over days (a person visiting on several days counts once per day)." />
         <MetricCard index={1} label="Sessions" value={w.sessions} compact delta={d("sessions")} reason={reason} info="Source: GA4 sessions." />

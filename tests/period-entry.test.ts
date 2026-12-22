@@ -90,3 +90,26 @@ describe("GA4 daily export with bounce rate", () => {
     expect(rows.map((r) => [r.sessions, r.bounceRate])).toEqual([[100, 50], [200, 45]]);
   });
 });
+
+describe("website page range", () => {
+  it("trims a range that reaches past the stored website days", async () => {
+    const { NextRequest } = await import("next/server");
+    const { createSessionToken, hashPassword, SESSION_COOKIE } = await import("@/lib/auth/session");
+    const { GET } = await import("@/app/api/platform/route");
+    await prisma.auditLog.deleteMany();
+    await prisma.teamMember.deleteMany();
+    await prisma.dashboardOwner.deleteMany();
+    await prisma.websiteDailyMetric.deleteMany();
+    await prisma.channel.deleteMany();
+    await prisma.dashboardOwner.create({ data: { id: 1, name: "O", email: "own@x.com", passwordHash: await hashPassword("correct-horse-battery") } });
+    const cookie = `${SESSION_COOKIE}=${await createSessionToken("own@x.com", "ADMIN", undefined, { sessionVersion: 0 })}`;
+    const ch = await prisma.channel.create({ data: { platform: "WEBSITE", name: "Site" } });
+    for (const d of ["2026-01-05", "2026-01-06"]) await prisma.websiteDailyMetric.create({ data: { propertyChannelId: ch.id, date: new Date(`${d}T00:00:00Z`), users: 10, sessions: 20, source: "import" } });
+    const res = await GET(new NextRequest("http://localhost/api/platform?platform=WEBSITE&preset=custom&from=2025-07-01&to=2026-03-01", { headers: { cookie } }));
+    const body = await res.json();
+    expect(body.shownRange).toEqual({ from: "2026-01-05", to: "2026-01-06" });
+    expect(body.website.current.users).toBe(20);
+    const inside = await (await GET(new NextRequest("http://localhost/api/platform?platform=WEBSITE&preset=custom&from=2026-01-05&to=2026-01-06", { headers: { cookie } }))).json();
+    expect(inside.shownRange).toBeNull();
+  });
+});
