@@ -31,7 +31,7 @@ type Tab = (typeof TABS)[number]["id"];
 
 export default function DataPage() {
   return (
-    <AppShell title="Add data" subtitle="Enter numbers by hand or import them, alongside what the fetch collects" hideRange>
+    <AppShell title="Add data" subtitle="Enter numbers by hand or upload files. New data is added to what you already have" hideRange>
       <DataContent />
     </AppShell>
   );
@@ -49,7 +49,7 @@ function DataContent() {
 
   return (
     <div className="space-y-5">
-      <Notice>Entries you save are marked <strong>Manual</strong>. A fetch never overwrites a manual day; saving over a fetched day turns it into a manual one.</Notice>
+      <Notice>New data is <strong>added to</strong> what is already stored; nothing is removed. Days you type in are marked <strong>Manual</strong> and are never overwritten by an uploaded file.</Notice>
       <div role="tablist" aria-label="Kind of data" className="flex flex-wrap gap-1 rounded-full border border-line bg-card p-1 sm:inline-flex">
         {TABS.map((t) => (
           <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={clsx("rounded-full px-4 py-2 text-sm font-medium", tab === t.id ? "bg-teal-600 text-on-accent" : "text-muted hover:text-ink")}>

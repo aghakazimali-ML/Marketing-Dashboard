@@ -79,7 +79,7 @@ export async function runImport(kind: ImportKind, text: string, opts: { dryRun: 
 
     const key = `${platform}|${name.toLowerCase()}`;
     if (!byKey.has(key)) {
-      if (!opts.createMissingChannels) { bad(line, `${platform === "WEBSITE" ? "Website" : platform} channel "${name}" was not found. Add it under Pages & Fetch, or tick "Create channels that do not exist yet".`); continue; }
+      if (!opts.createMissingChannels) { bad(line, `${platform === "WEBSITE" ? "Website" : platform} channel "${name}" was not found. Add it under Pages, or tick "Create channels that do not exist yet".`); continue; }
       toCreate.set(key, { platform, name });
     }
 

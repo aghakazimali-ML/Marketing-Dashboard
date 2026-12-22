@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { prisma } from "@/lib/db";
+import { SOCIAL_FIELDS, WEBSITE_FIELDS, periodDays, splitPeriod } from "@/lib/manual/fields";
+import { ManualError, savePeriod, saveSocialDay } from "@/lib/manual/service";
+
+const D = (s: string) => new Date(`${s}T00:00:00Z`);
+
+describe("weekly and monthly entry", () => {
+  it("covers 7 days for a week and the whole calendar month for a month", () => {
+    expect(periodDays("week", D("2026-03-02")).map((d) => d.toISOString().slice(0, 10))).toEqual(["2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-07", "2026-03-08"]);
+    expect(periodDays("month", D("2026-02-14"))).toHaveLength(28);
+    expect(periodDays("month", D("2026-02-14"))[0].toISOString().slice(0, 10)).toBe("2026-02-01");
+    expect(periodDays("day", D("2026-02-14"))).toHaveLength(1);
+  });
+
+  it("splits totals so the days add up exactly, puts followers on the last day and copies averages", () => {
+    const parts = splitPeriod(SOCIAL_FIELDS, { impressions: 100, followers: 5000, avgViewDurSec: 42 }, 7);
+    expect(parts.reduce((s, p) => s + p.impressions, 0)).toBe(100);
+    expect(Math.max(...parts.map((p) => p.impressions)) - Math.min(...parts.map((p) => p.impressions))).toBeLessThanOrEqual(1);
+    expect(parts[6].followers).toBe(5000);
+    expect(parts.slice(0, 6).every((p) => p.followers === undefined)).toBe(true);
+    expect(parts.every((p) => p.avgViewDurSec === 42)).toBe(true);
+    expect(splitPeriod(WEBSITE_FIELDS, { bounceRate: 55 }, 3).every((p) => p.bounceRate === 55)).toBe(true);
+  });
+});
+
+describe("savePeriod", () => {
+  beforeEach(async () => {
+    await prisma.channelDailyMetric.deleteMany();
+    await prisma.channel.deleteMany();
+  });
+
+  it("adds a week without touching days outside it, and refuses to replace existing numbers by accident", async () => {
+    const ch = await prisma.channel.create({ data: { platform: "FACEBOOK", name: "FB" } });
+    await saveSocialDay(prisma, ch.id, D("2026-02-28"), { impressions: 999 }); // outside the week
+    const days = periodDays("week", D("2026-03-02"));
+    const r = await savePeriod(prisma, "social", ch.id, days, { impressions: 700, followers: 1000 }, false);
+    expect(r.days).toBe(7);
+    const rows = await prisma.channelDailyMetric.findMany({ orderBy: { date: "asc" } });
+    expect(rows).toHaveLength(8);
+    expect(rows[0].impressions).toBe(999);
+    expect(rows.slice(1).reduce((s, x) => s + (x.impressions ?? 0), 0)).toBe(700);
+    expect(rows[7].followers).toBe(1000);
+
+    // The same week again would replace numbers: refused unless asked.
+    await expect(savePeriod(prisma, "social", ch.id, days, { impressions: 1 }, false)).rejects.toBeInstanceOf(ManualError);
+    expect(await prisma.channelDailyMetric.count()).toBe(8);
+    await savePeriod(prisma, "social", ch.id, days, { impressions: 70 }, true);
+    expect((await prisma.channelDailyMetric.findMany({ where: { date: { gte: D("2026-03-02") } } })).reduce((s, x) => s + (x.impressions ?? 0), 0)).toBe(70);
+  });
+
+  it("fills a field the days do not have yet without a replace", async () => {
+    const ch = await prisma.channel.create({ data: { platform: "FACEBOOK", name: "FB2" } });
+    const days = periodDays("week", D("2026-03-02"));
+    await savePeriod(prisma, "social", ch.id, days, { impressions: 70 }, false);
+    await savePeriod(prisma, "social", ch.id, days, { clicks: 14 }, false);
+    const rows = await prisma.channelDailyMetric.findMany();
+    expect(rows.reduce((s, x) => s + (x.impressions ?? 0), 0)).toBe(70);
+    expect(rows.reduce((s, x) => s + (x.clicks ?? 0), 0)).toBe(14);
+  });
+});
+
+describe("uploading a later file", () => {
+  it("adds the new days and leaves everything already stored untouched", async () => {
+    const { runImport } = await import("@/lib/manual/import");
+    await prisma.channelDailyMetric.deleteMany();
+    await prisma.channel.deleteMany();
+    await prisma.channel.create({ data: { platform: "LINKEDIN", name: "Page" } });
+    const head = "platform,channel,date,followers,impressions\n";
+    await runImport("social", `${head}LinkedIn,Page,2026-01-01,100,10\nLinkedIn,Page,2026-01-02,101,20\n`, { dryRun: false, createMissingChannels: false });
+    // Three months later: a new file with later days, and a blank impressions cell for one of them.
+    await runImport("social", `${head}LinkedIn,Page,2026-04-01,150,30\nLinkedIn,Page,2026-04-02,151,\n`, { dryRun: false, createMissingChannels: false });
+    const rows = await prisma.channelDailyMetric.findMany({ orderBy: { date: "asc" } });
+    expect(rows.map((r) => [r.followers, r.impressions])).toEqual([[100, 10], [101, 20], [150, 30], [151, null]]);
+  });
+});

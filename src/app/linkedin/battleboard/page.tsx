@@ -28,7 +28,7 @@ function BattleboardContent() {
   if (loading && !data) return <LoadingState />;
   if (error || !data) return <ErrorState message={error ?? "No data"} onRetry={retry} />;
   if (!data.rankings.byEngagementRate.length) {
-    return <EmptyState title="No LinkedIn pages yet" body="Connect LinkedIn pages to see how they rank against each other." action={{ label: "Connect LinkedIn", href: "/sync" }} />;
+    return <EmptyState title="No LinkedIn pages yet" body="Upload LinkedIn files to see how your pages rank against each other." action={{ label: "Add data", href: "/data" }} />;
   }
 
   const L = data.leaders;

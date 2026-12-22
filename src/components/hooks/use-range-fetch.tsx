@@ -3,14 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { format } from "date-fns";
 import { useDateRange } from "@/components/providers/date-range-provider";
-import { useFetchAll } from "@/components/providers/fetch-all-provider";
 import { apiRequest } from "@/lib/client/api";
 import type { DateRange } from "@/lib/metrics/periods";
 import { ErrorState as ErrorStateBase, PageSkeleton } from "@/components/ui/states";
 
 export function useRangeFetch<T>(path: string, extraParams?: Record<string, string>) {
   const { range } = useDateRange();
-  const { dataVersion } = useFetchAll();
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +34,7 @@ export function useRangeFetch<T>(path: string, extraParams?: Record<string, stri
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- extraParams is serialized in extraKey
-  }, [path, range, dataVersion, extraKey, attempt]);
+  }, [path, range, extraKey, attempt]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   return { data, loading, error, range, retry };

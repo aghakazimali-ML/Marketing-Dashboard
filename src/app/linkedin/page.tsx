@@ -38,8 +38,8 @@ function LinkedInContent() {
     return (
       <EmptyState
         title="No LinkedIn pages yet"
-        body="Connect a LinkedIn organization page to compare followers, impressions and engagement."
-        action={user?.role === "ADMIN" ? { label: "Connect LinkedIn", href: "/sync" } : undefined}
+        body="Add LinkedIn data to compare followers, impressions and engagement across your pages."
+        action={user?.role === "ADMIN" ? { label: "Add data", href: "/data" } : undefined}
       />
     );
   }

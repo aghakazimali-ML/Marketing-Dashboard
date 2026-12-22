@@ -181,7 +181,7 @@ function OverviewContent() {
                 summary={`${seriesKeys.map((k) => SERIES[k].name).join(", ")} for ${platform ? platformLabel(platform) : "all platforms"}, ${grain === "day" ? "daily" : grain === "week" ? "weekly" : "monthly"}.`}
               />
             ) : (
-              <EmptyState title="No trend data yet" body="Fetch data for a connected channel to see daily history here." action={user?.role === "ADMIN" ? { label: "Connect a channel", href: "/sync" } : undefined} />
+              <EmptyState title="No trend data yet" body="Add data for a channel to see daily history here." action={user?.role === "ADMIN" ? { label: "Add data", href: "/data" } : undefined} />
             )}
           </SectionCard>
         </div>
@@ -198,7 +198,7 @@ function OverviewContent() {
                 </p>
               </div>
             ) : (
-              <EmptyState title="No posts to show" body="Posts appear after a fetch finds content published in this period." />
+              <EmptyState title="No posts to show" body="Posts appear after you add or upload posts published in this period." />
             )}
           </SectionCard>
           {engagementShare.length ? (

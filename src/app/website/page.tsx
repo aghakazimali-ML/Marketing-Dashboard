@@ -34,9 +34,9 @@ function WebsiteContent() {
   if (!w.connected) {
     return (
       <EmptyState
-        title="Connect Google Analytics 4"
-        body="Add your GA4 property to see traffic, sources and landing pages."
-        action={user?.role === "ADMIN" ? { label: "Connect GA4", href: "/sync" } : undefined}
+        title="Add your website"
+        body="Add your website as a page, then add its numbers or upload a Google Analytics file."
+        action={user?.role === "ADMIN" ? { label: "Add data", href: "/data" } : undefined}
       />
     );
   }
@@ -77,14 +77,14 @@ function WebsiteContent() {
               </div>
             </>
           ) : (
-            <EmptyState title="No traffic source data" body="Run a fetch for your GA4 property to load sources for this period." />
+            <EmptyState title="No traffic source data" body="Add a traffic-sources report on the Add data page (Google Analytics tab)." />
           )}
         </SectionCard>
         <SectionCard title={w.pagesAreViews ? "Top pages" : "Top landing pages"} subtitle={w.pagesAreViews ? "Most viewed pages in this period" : "Entry points and bounce rate"}>
           {w.topLandingPages.length ? (
             <DataTable columns={pageCols} rows={w.topLandingPages} rowKey={(r) => r.page} caption="Top landing pages" />
           ) : (
-            <EmptyState title="No landing page data" body="Run a fetch for your GA4 property to load landing pages for this period." />
+            <EmptyState title="No landing page data" body="Add a pages report on the Add data page (Google Analytics tab)." />
           )}
         </SectionCard>
       </div>

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
 import type { Platform, Prisma } from "@/generated/prisma/client";
-import { MANUAL_SOURCE, POST_TYPES, type BreakdownKind } from "@/lib/manual/fields";
+import { MANUAL_SOURCE, POST_TYPES, SOCIAL_FIELDS, WEBSITE_FIELDS, splitPeriod, type BreakdownKind } from "@/lib/manual/fields";
 
 /** Either the shared client or an open transaction. */
 export type Db = Prisma.TransactionClient;
@@ -59,6 +59,33 @@ export async function saveWebsiteDay(db: Db, channelId: string, date: Date, valu
   await requireChannel(db, channelId, "website");
   requireNumbers(values);
   return writeWebsiteDay(db, channelId, date, values);
+}
+
+/**
+ * Save totals for a week or month by spreading them over its days. Days that already hold numbers for these fields are
+ * left alone unless `overwrite` is set, so nothing stored is lost by accident.
+ */
+export async function savePeriod(db: Db, kind: ChannelKind, channelId: string, days: Date[], values: Record<string, number>, overwrite: boolean) {
+  await requireChannel(db, channelId, kind);
+  requireNumbers(values);
+  const fields = kind === "social" ? SOCIAL_FIELDS : WEBSITE_FIELDS;
+  const parts = splitPeriod(fields, values, days.length);
+  const keys = Object.keys(values);
+  const existing = (kind === "social"
+    ? await db.channelDailyMetric.findMany({ where: { channelId, date: { in: days } } })
+    : await db.websiteDailyMetric.findMany({ where: { propertyChannelId: channelId, date: { in: days } } })) as unknown as Record<string, unknown>[];
+  const clashing = existing.filter((row) => {
+    const i = days.findIndex((d) => d.getTime() === (row.date as Date).getTime());
+    return Object.keys(parts[i] ?? {}).some((k) => row[k] !== null && row[k] !== undefined);
+  });
+  if (clashing.length && !overwrite) {
+    throw new ManualError(`${clashing.length} of these ${days.length} days already have numbers. Tick “Replace days that already have numbers” to overwrite them, or enter a different period.`);
+  }
+  for (let i = 0; i < days.length; i++) {
+    if (!Object.keys(parts[i]).length) continue;
+    await (kind === "social" ? writeSocialDay(db, channelId, days[i], parts[i]) : writeWebsiteDay(db, channelId, days[i], parts[i]));
+  }
+  return { days: days.length, replaced: clashing.length, fields: keys };
 }
 
 export function cleanKey(raw: unknown): string {

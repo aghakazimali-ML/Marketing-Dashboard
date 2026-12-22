@@ -113,7 +113,7 @@ export function PlatformAnalytics({
       <EmptyState
         title={`No ${platformLabel(platform)} channels yet`}
         body={`Connect a ${platformLabel(platform)} account to see ${title.toLowerCase()} here.`}
-        action={user?.role === "ADMIN" ? { label: `Connect ${platformLabel(platform)}`, href: "/sync" } : undefined}
+        action={user?.role === "ADMIN" ? { label: `Add ${platformLabel(platform)} data`, href: "/data" } : undefined}
       />
     );
   }
@@ -200,7 +200,7 @@ export function PlatformAnalytics({
 }
 
 function PostMiniTable({ posts, showViews, emptyText }: { posts: PostJson[]; showViews?: boolean; emptyText: string }) {
-  if (!posts.length) return <EmptyState title={emptyText} body="Posts appear after a fetch finds content published in the selected period." />;
+  if (!posts.length) return <EmptyState title={emptyText} body="Posts appear after you add or upload posts published in the selected period." />;
   return (
     <ul className="space-y-3">
       {posts.map((p) => (

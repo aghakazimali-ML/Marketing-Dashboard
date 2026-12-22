@@ -220,7 +220,7 @@ function ReportsContent() {
                 ))}
               </ol>
             ) : (
-              <EmptyState title="No posts in this period" body="Top posts appear once a fetch has found content published in the selected range." />
+              <EmptyState title="No posts in this period" body="Top posts appear once posts published in the selected range have been added." />
             )}
           </SectionCard>
         </>
