@@ -68,7 +68,7 @@ function PostsContent() {
             <EmptyState title="No posts in this period" body="Posts appear after you add or upload posts published in the selected range." action={{ label: "Add data", href: "/data" }} />
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full text-sm">
+              <table className="stack-table min-w-full text-sm">
                 <caption className="sr-only">Post performance</caption>
                 <thead className="table-head text-left">
                   <tr>
@@ -80,7 +80,7 @@ function PostsContent() {
                 <tbody>
                   {data.posts.map((p) => (
                     <tr key={p.id} className="border-t border-line/80">
-                      <td className="px-3 py-3">
+                      <td data-label="Post" className="px-3 py-3">
                         <div className="flex max-w-xs items-center gap-3">
                           {p.thumbnailUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -96,16 +96,16 @@ function PostsContent() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-3"><PlatformBadge platform={p.platform} /></td>
-                      <td className="px-3 py-3 whitespace-nowrap text-muted">{format(new Date(p.publishedAt), "MMM d, yyyy")}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{formatMetric(p.likes)}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{formatMetric(p.comments)}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{formatMetric(p.shares)}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{formatMetric(p.impressions, "number", true)}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{formatMetric(p.reach, "number", true)}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{formatMetric(p.engagementRate, "percent")}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{formatMetric(p.clicks)}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{formatMetric(p.ctr, "percent")}</td>
+                      <td data-label="Platform" className="px-3 py-3"><PlatformBadge platform={p.platform} /></td>
+                      <td data-label="Date" className="px-3 py-3 whitespace-nowrap text-muted">{format(new Date(p.publishedAt), "MMM d, yyyy")}</td>
+                      <td data-label="Likes" className="px-3 py-3 text-right tabular-nums">{formatMetric(p.likes)}</td>
+                      <td data-label="Comments" className="px-3 py-3 text-right tabular-nums">{formatMetric(p.comments)}</td>
+                      <td data-label="Shares" className="px-3 py-3 text-right tabular-nums">{formatMetric(p.shares)}</td>
+                      <td data-label="Impressions" className="px-3 py-3 text-right tabular-nums">{formatMetric(p.impressions, "number", true)}</td>
+                      <td data-label="Reach" className="px-3 py-3 text-right tabular-nums">{formatMetric(p.reach, "number", true)}</td>
+                      <td data-label="ER" className="px-3 py-3 text-right tabular-nums">{formatMetric(p.engagementRate, "percent")}</td>
+                      <td data-label="Clicks" className="px-3 py-3 text-right tabular-nums">{formatMetric(p.clicks)}</td>
+                      <td data-label="CTR" className="px-3 py-3 text-right tabular-nums">{formatMetric(p.ctr, "percent")}</td>
                     </tr>
                   ))}
                 </tbody>

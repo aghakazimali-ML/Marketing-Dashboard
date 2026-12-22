@@ -237,7 +237,7 @@ export function TeamManager() {
           <EmptyState title="No team accounts yet" body="Invite a teammate above." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
+            <table className="stack-table min-w-full text-sm">
               <thead className="table-head text-left">
                 <tr>
                   { ["Name", "Email", "Role", "Status", "Joined", ""].map((heading) => (
@@ -250,9 +250,9 @@ export function TeamManager() {
               <tbody>
                 {members.map((member) => (
                   <tr key={member.id} className="border-t border-line/80">
-                    <td className="px-3 py-3 font-medium">{member.name}{member.isOwner ? " · Owner" : ""}</td>
-                    <td className="px-3 py-3 text-muted">{member.email}</td>
-                    <td className="px-3 py-3">
+                    <td data-label="Name" className="px-3 py-3 font-medium">{member.name}{member.isOwner ? " · Owner" : ""}</td>
+                    <td data-label="Email" className="px-3 py-3 text-muted">{member.email}</td>
+                    <td data-label="Role" className="px-3 py-3">
                       {member.isOwner ? (
                         "Administrator"
                       ) : (
@@ -267,9 +267,9 @@ export function TeamManager() {
                         </select>
                       )}
                     </td>
-                    <td className="px-3 py-3">{member.isActive ? "Active" : "Disabled"}</td>
-                    <td className="px-3 py-3 whitespace-nowrap text-muted">{format(new Date(member.createdAt), "MMM d, yyyy")}</td>
-                    <td className="px-3 py-3 text-right">
+                    <td data-label="Status" className="px-3 py-3">{member.isActive ? "Active" : "Disabled"}</td>
+                    <td data-label="Joined" className="px-3 py-3 whitespace-nowrap text-muted">{format(new Date(member.createdAt), "MMM d, yyyy")}</td>
+                    <td data-label="" className="px-3 py-3 text-right">
                       {!member.isOwner ? (
                         <button
                           type="button"

@@ -81,12 +81,12 @@ function LinkedInContent() {
         </div>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="grid flex-1 gap-3 sm:grid-cols-3">
+        <div className="grid w-full flex-1 grid-cols-1 gap-3 min-[480px]:grid-cols-3">
           <MetricCard label="Highest engagement rate" value={bestEr?.engagementRate ?? null} format="percent" hint={bestEr?.name} info={FORMULAS.engagementRate} />
           <MetricCard label="Fastest growing" value={fastest?.newFollowers ?? null} format="signed" hint={fastest?.name} info={FORMULAS.newFollowers} />
           <MetricCard label="Most impressions" value={mostImp?.impressions ?? null} compact hint={mostImp?.name} />
         </div>
-        <Link href={`/linkedin/battleboard${search}`} className="rounded-full bg-navy-900 px-4 py-2.5 text-sm font-medium text-on-accent hover:opacity-90">
+        <Link href={`/linkedin/battleboard${search}`} className="flex min-h-11 w-full items-center justify-center rounded-full bg-navy-900 px-4 py-2.5 text-sm font-medium text-on-accent hover:opacity-90 sm:inline-flex sm:w-auto">
           Open Battleboard →
         </Link>
       </div>

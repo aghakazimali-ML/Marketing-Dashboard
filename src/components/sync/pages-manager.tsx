@@ -142,7 +142,7 @@ export function PagesManager() {
         <EmptyState title="No pages yet" body="Add your first page above." />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-sm">
+          <table className="stack-table w-full min-w-[520px] text-sm">
             <caption className="sr-only">Pages</caption>
             <thead className="table-head text-left">
               <tr>{["Page", "Platform", ""].map((h) => <th key={h} scope="col" className="px-3 py-3 text-[11px] font-semibold tracking-wide text-muted uppercase">{h}</th>)}</tr>
@@ -150,9 +150,9 @@ export function PagesManager() {
             <tbody>
               {channels.map((ch) => (
                 <tr key={ch.id} className={clsx("border-t border-line/80", !ch.isActive && "opacity-60")}>
-                  <td className="px-3 py-3 font-medium">{ch.name}{ch.handle ? <span className="ml-2 text-xs text-muted">@{ch.handle}</span> : null}</td>
-                  <td className="px-3 py-3"><PlatformBadge platform={ch.platform as never} /></td>
-                  <td className="px-3 py-3 text-right whitespace-nowrap">
+                  <td data-label="Page" className="px-3 py-3 font-medium">{ch.name}{ch.handle ? <span className="ml-2 text-xs text-muted">@{ch.handle}</span> : null}</td>
+                  <td data-label="Platform" className="px-3 py-3"><PlatformBadge platform={ch.platform as never} /></td>
+                  <td data-label="" className="px-3 py-3 text-right whitespace-nowrap">
                     <button type="button" onClick={() => startEdit(ch)} className="mr-3 text-xs font-medium text-teal-600 hover:underline">Edit</button>
                     <button type="button" onClick={() => void remove(ch)} className="text-xs font-medium text-down hover:underline">Remove</button>
                   </td>

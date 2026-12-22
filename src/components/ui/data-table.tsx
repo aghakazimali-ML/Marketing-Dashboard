@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 
 export type Column<T> = {
@@ -36,6 +36,7 @@ export function DataTable<T>({
   /** Show this many rows first, with a "Show more" button for the rest. */
   pageSize?: number;
 }) {
+  const sortId = useId();
   const [shown, setShown] = useState(pageSize ?? Infinity);
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
@@ -73,8 +74,49 @@ export function DataTable<T>({
     }
   }
 
+  const visible = sorted.slice(0, shown);
+  const sortable = columns.filter((c) => c.sortable);
+  const [first, ...rest] = columns;
+
   return (
-    <div className="crazy-card overflow-x-auto rounded-xl border border-white/50">
+    <div className="crazy-card overflow-hidden rounded-xl border border-white/50">
+      {/* Phones: each row becomes a small card (name on top, the other columns as label and value) instead of a wide table. */}
+      <div className="sm:hidden">
+        {sortable.length ? (
+          <div className="flex items-center gap-2 border-b border-line/80 px-3 py-2 text-xs text-muted">
+            <label htmlFor={sortId}>Sort by</label>
+            <select id={sortId} value={sortKey ?? ""} onChange={(e) => { setSortKey(e.target.value || null); setSortDir("desc"); }} className="min-h-9 flex-1 rounded-full border border-line bg-card px-3 text-sm text-ink">
+              <option value="">Default</option>
+              {sortable.map((c) => <option key={c.key} value={c.key}>{c.header}</option>)}
+            </select>
+            {sortKey ? (
+              <button type="button" onClick={() => setSortDir((d) => (d === "desc" ? "asc" : "desc"))} aria-label={sortDir === "desc" ? "Sorted high to low, switch" : "Sorted low to high, switch"} className="flex size-9 items-center justify-center rounded-full border border-line bg-card">
+                {sortDir === "desc" ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        <ul>
+          {visible.map((row) => {
+            const id = rowKey(row);
+            return (
+              <li key={id} className={clsx("border-t border-line/80 first:border-t-0 px-4 py-3", bestId === id && "bg-accent-tint")}>
+                <div className="min-w-0 break-words text-sm font-medium text-navy-900">{first?.render(row)}{bestId === id ? <span className="sr-only"> (highest value)</span> : null}</div>
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5">
+                  {rest.map((col) => (
+                    <div key={col.key} className="min-w-0">
+                      <dt className="text-[11px] text-muted">{col.header}</dt>
+                      <dd className="break-words text-sm tabular-nums text-ink">{col.render(row)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            );
+          })}
+          {sorted.length === 0 ? <li className="px-3 py-10 text-center text-sm text-muted">{emptyMessage}</li> : null}
+        </ul>
+      </div>
+      <div className="hidden overflow-x-auto sm:block">
       <table className="min-w-full text-sm">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead className="table-head text-left">
@@ -115,7 +157,7 @@ export function DataTable<T>({
           </tr>
         </thead>
         <tbody>
-          {sorted.slice(0, shown).map((row) => {
+          {visible.map((row) => {
             const id = rowKey(row);
             return (
               <tr key={id} className={clsx("border-t border-line/80", bestId === id && "bg-accent-tint")}>
@@ -145,6 +187,7 @@ export function DataTable<T>({
           )}
         </tbody>
       </table>
+      </div>
       {sorted.length > shown ? (
         <div className="flex items-center justify-between gap-3 border-t border-line/80 px-4 py-3 text-xs text-muted">
           <span>Showing {shown.toLocaleString()} of {sorted.length.toLocaleString()}</span>
