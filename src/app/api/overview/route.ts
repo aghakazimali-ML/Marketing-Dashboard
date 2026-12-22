@@ -43,6 +43,18 @@ export async function GET(req: NextRequest) {
     lastSuccessfulSync(),
   ]);
 
+  // Followers are a lifetime figure: the latest count each page has, whatever dates are chosen. The other numbers follow the range.
+  const latest = await prisma.channelDailyMetric.findMany({
+    where: { followers: { not: null }, channel: { platform: { in: SOCIAL }, isActive: true } },
+    orderBy: { date: "desc" },
+    distinct: ["channelId"],
+    select: { followers: true, channel: { select: { platform: true } } },
+  });
+  const lifetime = (p?: Platform) => {
+    const rows = latest.filter((r) => !p || r.channel.platform === p);
+    return rows.length ? rows.reduce((sum, r) => sum + (r.followers ?? 0), 0) : null;
+  };
+
   const byPlatform = SOCIAL.map((p) => {
     const rows = social.filter((r) => r.platform === p);
     const impressions = totalFor(rows, "impressions").value;
@@ -51,7 +63,7 @@ export async function GET(req: NextRequest) {
     return {
       platform: p,
       connected: rows.length > 0,
-      followers: totalFor(rows, "followers").value,
+      followers: lifetime(p),
       newFollowers: totalFor(rows, "newFollowers").value,
       impressions,
       engagement,
@@ -71,6 +83,7 @@ export async function GET(req: NextRequest) {
     keys.map((k) => {
       const cur = totalFor(social, k);
       const before = totalFor(prevSocial, k);
+      if (k === "followers") return [k, { value: lifetime(), platforms: [...new Set(latest.map((r) => r.channel.platform))], delta: null }];
       return [k, { ...cur, delta: prevComparable ? deltaPct(cur.value, before.value) : null }];
     })
   );
