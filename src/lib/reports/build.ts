@@ -10,6 +10,9 @@ import {
   type SeriesGrain,
 } from "@/lib/metrics/queries";
 import { formatNumber, type DateRange } from "@/lib/metrics/periods";
+import { insightsForRange } from "@/lib/insights/build";
+import { getSearchDays, summarize } from "@/lib/searchconsole/queries";
+import { rangeDays } from "@/lib/metrics/queries";
 import { totalFor } from "@/lib/metrics/totals";
 
 export const SOCIAL_PLATFORMS: Platform[] = [Platform.LINKEDIN, Platform.FACEBOOK, Platform.INSTAGRAM, Platform.YOUTUBE];
@@ -36,6 +39,11 @@ export async function buildReport(range: DateRange, opts: { includePosts: boolea
     select: { channelId: true, followers: true },
   });
   const lifetimeFollowers: Record<string, number> = Object.fromEntries(latest.map((r) => [r.channelId, r.followers ?? 0]));
+
+  const insights = await insightsForRange(range);
+  const sd = rangeDays(range);
+  const searchDays = await getSearchDays(sd.startDay, sd.endDay);
+  const searchConsole = searchDays.length ? { totals: summarize(searchDays), days: searchDays } : null;
 
   const linkedin = rows.filter((r) => r.platform === Platform.LINKEDIN);
   const topPosts = rankBy(posts, (p) => p.engagement).slice(0, 10);
@@ -83,6 +91,8 @@ export async function buildReport(range: DateRange, opts: { includePosts: boolea
     totals,
     executiveSummary,
     kpi,
+    insights,
+    searchConsole,
     series,
     grain,
     postsByPlatform,

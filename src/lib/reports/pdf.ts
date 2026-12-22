@@ -15,6 +15,12 @@ export type PdfReport = {
   grain: string;
   postsByPlatform: Record<string, { title: string | null; channelName: string; publishedAt: string; engagement: number | null; likes: number | null; comments: number | null; shares: number | null; views: number | null; impressions: number | null }[]>;
   lifetimeFollowers: Record<string, number>;
+  insights?: {
+    summary: string;
+    growth: { id: string; name: string; platform: string; followersNow: number | null; followerGrowthPct: number | null; impressions30: number | null; impressionsChangePct: number | null; engagement30: number | null; engagementChangePct: number | null; newFollowers30: number | null }[];
+    insights: { title: string; observation: string; recommendation: string; priority: "high" | "medium" | "low" }[];
+  };
+  searchConsole?: { totals: { clicks: number; impressions: number; ctr: number | null; position: number | null }; days: { date: string; clicks: number; impressions: number }[] } | null;
   website: {
     connected: boolean; users: number | null; sessions: number | null; newUsers: number | null; bounceRate: number | null;
     avgSessionDurationSec: number | null; conversions: number | null;
@@ -61,7 +67,7 @@ function page(doc: jsPDF, first: boolean, brand: string, title: string, period: 
   setDraw(doc, LINE); doc.setLineWidth(0.3); doc.line(0, 22, W, 22);
   setFill(doc, accent); doc.rect(0, 0, 3, 22, "F");
   let x = M + 2;
-  if (logo) { try { doc.addImage(logo, "PNG", x, 3, 20, 15); x += 24; } catch { /* a logo that cannot be drawn is skipped */ } }
+  if (logo) { try { setFill(doc, [7, 43, 28]); doc.roundedRect(x, 3, 20, 15, 2, 2, "F"); doc.addImage(logo, "PNG", x + 0.8, 3.8, 18.4, 13.7); x += 24; } catch { /* a logo that cannot be drawn is skipped */ } }
   setText(doc, MUTED); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(brand, x, 9);
   setText(doc, INK); doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(title, x, 17);
   setText(doc, MUTED); doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text(period, W - M, 13, { align: "right" });
@@ -173,18 +179,25 @@ function barList(doc: jsPDF, x: number, y: number, w: number, h: number, items: 
 
 type AutoTable = (doc: jsPDF, opts: Record<string, unknown>) => void;
 
-function table(doc: jsPDF, autoTable: AutoTable, x: number, y: number, w: number, head: string[], body: string[][], accent: Rgb, align: ("left" | "right")[]) {
+function table(doc: jsPDF, autoTable: AutoTable, x: number, y: number, w: number, head: string[], body: string[][], accent: Rgb, align: ("left" | "right")[], maxHeight = Infinity) {
+  const rowH = 5.4;
+  const fit = Math.max(1, Math.floor((maxHeight - rowH - 1) / rowH));
+  const shown = body.slice(0, fit);
   autoTable(doc, {
     startY: y,
     margin: { left: x, right: W - x - w },
     tableWidth: w,
-    head: [head],
-    body,
+    head: [head.map((h, i) => ({ content: h, styles: { halign: align[i] } }))],
+    body: shown,
     theme: "plain",
-    styles: { fontSize: 7.5, cellPadding: { top: 1.4, bottom: 1.4, left: 1.5, right: 1.5 }, textColor: INK, lineColor: LINE, lineWidth: { bottom: 0.2 }, overflow: "ellipsize" },
+    styles: { fontSize: 7.5, cellPadding: { top: 1.2, bottom: 1.2, left: 1.5, right: 1.5 }, textColor: INK, lineColor: LINE, lineWidth: { bottom: 0.2 }, overflow: "ellipsize", valign: "middle" },
     headStyles: { textColor: MUTED, fontStyle: "bold", fontSize: 7, lineColor: accent, lineWidth: { bottom: 0.4 } },
     columnStyles: Object.fromEntries(align.map((a, i) => [i, { halign: a }])),
   });
+  if (body.length > shown.length) {
+    setText(doc, MUTED); doc.setFont("helvetica", "italic"); doc.setFontSize(7);
+    doc.text(`+ ${body.length - shown.length} more not shown`, x + w - 1.5, y + rowH * (shown.length + 1) + 4, { align: "right" });
+  }
 }
 
 const metricTiles = (rows: PdfReport["platforms"], lifetime: Record<string, number>, platform: string) => {
@@ -244,22 +257,91 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
     { label: "Engagement", value: compact(k.engagement) },
   ], GREEN);
   const leftW = 175;
-  card(doc, M, y + 1, leftW, 74, "Impressions and engagement over time", report.grain === "week" ? "Weekly totals, all platforms" : "Daily totals, all platforms");
+  card(doc, M, y + 1, leftW, 62, "Impressions and engagement over time", report.grain === "week" ? "Weekly totals, all platforms" : "Daily totals, all platforms");
   const all = report.series.ALL ?? [];
-  lineChart(doc, M, y + 12, leftW, 62, all.map((p) => p.label), [
+  lineChart(doc, M, y + 12, leftW, 50, all.map((p) => p.label), [
     { name: "Impressions", color: GREEN, values: all.map((p) => p.impressions) },
     { name: "Engagement (right axis)", color: [232, 140, 20], values: all.map((p) => p.engagement), secondary: true },
   ]);
   const rx = M + leftW + 3, rw = W - M - rx;
-  card(doc, rx, y + 1, rw, 74, "Followers by platform", "Lifetime");
+  card(doc, rx, y + 1, rw, 62, "Followers by platform", "Lifetime");
   const byPlatform = Object.keys(PLATFORM).map((p) => ({ p, rows: rows.filter((r) => r.platform === p) })).filter((x) => x.rows.length);
-  barList(doc, rx + 4, y + 17, rw - 8, 54, byPlatform.map((x) => ({ label: PLATFORM[x.p].label, value: sum(x.rows.map((r) => lifetime[r.channelId] ?? null)) })), GREEN);
-  const ty = y + 79;
+  barList(doc, rx + 4, y + 17, rw - 8, 42, byPlatform.map((x) => ({ label: PLATFORM[x.p].label, value: sum(x.rows.map((r) => lifetime[r.channelId] ?? null)) })), GREEN);
+  const ty = y + 67;
   card(doc, M, ty, W - 2 * M, H - ty - 9, "Pages", "Every page on its own for this period");
   table(doc, autoTable, M + 3, ty + 14, W - 2 * M - 6, ["Platform", "Page", "Followers", "New", "Impressions", "Engagement", "Eng. rate", "Clicks"],
-    rows.slice(0, 9).map((r) => [PLATFORM[r.platform]?.label ?? r.platform, r.name, compact(lifetime[r.channelId] ?? null), compact(r.newFollowers), compact(r.impressions), compact(r.engagement), pct(r.engagementRate), compact(r.clicks)]),
-    GREEN, ["left", "left", "right", "right", "right", "right", "right", "right"]);
+    rows.map((r) => [PLATFORM[r.platform]?.label ?? r.platform, r.name, compact(lifetime[r.channelId] ?? null), compact(r.newFollowers), compact(r.impressions), compact(r.engagement), pct(r.engagementRate), compact(r.clicks)]),
+    GREEN, ["left", "left", "right", "right", "right", "right", "right", "right"], H - ty - 9 - 15);
   footer();
+
+  // ---- AI insights ----
+  const ai = report.insights;
+  if (ai && (ai.summary || ai.insights.length)) {
+    const ACC: Rgb = [112, 72, 200];
+    const PRI: Record<string, { label: string; color: Rgb }> = { high: { label: "High priority", color: [200, 50, 50] }, medium: { label: "Medium", color: [210, 130, 20] }, low: { label: "Low", color: [90, 110, 100] } };
+    const aiPage = () => page(doc, false, brand, "AI insights", period, logo, ACC);
+    aiPage();
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+    const sumLines: string[] = doc.splitTextToSize(ai.summary, W - 2 * M - 10).slice(0, 5);
+    const sumH = 14 + sumLines.length * 4.4;
+    card(doc, M, 27, W - 2 * M, sumH, "Summary");
+    setText(doc, INK); doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text(sumLines, M + 4, 27 + 13);
+    let cy = 27 + sumH + 3;
+    const growth = ai.growth.filter((g) => g.followersNow !== null).slice(0, 7);
+    if (growth.length) {
+      const gh = 12 + (growth.length + 1) * 5.4 + 3;
+      card(doc, M, cy, W - 2 * M, gh, "Growth ratios", "Last 30 days against the 30 days before");
+      const sg = (v: number | null) => (v === null ? "–" : `${v >= 0 ? "+" : ""}${v.toFixed(Math.abs(v) >= 100 ? 0 : 1)}%`);
+      table(doc, autoTable, M + 3, cy + 13, W - 2 * M - 6, ["Page", "Followers", "Follower growth", "Impressions (30d)", "Change", "Engagement (30d)", "Change"],
+        growth.map((g) => [`${PLATFORM[g.platform]?.label ?? g.platform} · ${g.name.replace(/^NETS International\s*/i, "")}`, compact(g.followersNow), sg(g.followerGrowthPct), compact(g.impressions30), sg(g.impressionsChangePct), compact(g.engagement30), sg(g.engagementChangePct)]),
+        ACC, ["left", "right", "right", "right", "right", "right", "right"]);
+      cy += gh + 3;
+    }
+    // recommendation cards, two columns
+    const colW = (W - 2 * M - 3) / 2;
+    const measure = (it: { observation: string; recommendation: string }) => {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.5);
+      const o: string[] = doc.splitTextToSize(it.observation, colW - 8);
+      const r: string[] = doc.splitTextToSize(`Recommendation: ${it.recommendation}`, colW - 8);
+      return { o, r, h: 15 + (o.length + r.length) * 3.5 + 3 };
+    };
+    let rowY = cy;
+    for (let i = 0; i < ai.insights.length; i += 2) {
+      const pair = ai.insights.slice(i, i + 2).map((it) => ({ it, m: measure(it) }));
+      const h = Math.max(...pair.map((q) => q.m.h));
+      if (rowY + h > H - 10) { footer(); aiPage(); rowY = 27; }
+      pair.forEach(({ it, m }, c) => {
+        const x = M + c * (colW + 3);
+        card(doc, x, rowY, colW, h);
+        const pr = PRI[it.priority] ?? PRI.low;
+        setFill(doc, pr.color); doc.roundedRect(x + 4, rowY + 3.2, 2.4, 2.4, 1.2, 1.2, "F");
+        setText(doc, pr.color); doc.setFont("helvetica", "bold"); doc.setFontSize(6.5); doc.text(pr.label.toUpperCase(), x + 8, rowY + 5.2);
+        setText(doc, INK); doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text(doc.splitTextToSize(it.title, colW - 8)[0], x + 4, rowY + 10.5);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); setText(doc, MUTED); doc.text(m.o, x + 4, rowY + 15);
+        setText(doc, INK); doc.text(m.r, x + 4, rowY + 15 + m.o.length * 3.5 + 1);
+      });
+      rowY += h + 3;
+    }
+    footer();
+  }
+
+  // ---- Search Console ----
+  const sc = report.searchConsole;
+  if (sc) {
+    const ACC: Rgb = [30, 110, 200];
+    page(doc, false, brand, "Search Console", period, logo, ACC);
+    const yy = tiles(doc, 27, [
+      { label: "Clicks", value: compact(sc.totals.clicks) }, { label: "Impressions", value: compact(sc.totals.impressions) },
+      { label: "Average CTR", value: pct(sc.totals.ctr) }, { label: "Average position", value: sc.totals.position === null ? "–" : sc.totals.position.toFixed(1) },
+    ], ACC);
+    const ch = H - yy - 13;
+    card(doc, M, yy + 1, W - 2 * M, ch, "Clicks and impressions over time", "Daily");
+    lineChart(doc, M, yy + 12, W - 2 * M, ch - 11, sc.days.map((d) => d.date), [
+      { name: "Impressions", color: ACC, values: sc.days.map((d) => d.impressions) },
+      { name: "Clicks (right axis)", color: [232, 140, 20], values: sc.days.map((d) => d.clicks), secondary: true },
+    ]);
+    footer();
+  }
 
   // ---- One page per platform ----
   for (const { p, rows: pr } of byPlatform) {
@@ -291,7 +373,7 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
     if (posts.length) {
       table(doc, autoTable, M + 3, py + 14, W - 2 * M - 6, ["Post", "Page", "Published", "Engagement", "Likes", "Comments", "Shares"],
         posts.map((x) => [(x.title ?? "Untitled").replace(/\s+/g, " ").slice(0, 90), x.channelName.replace(/^NETS International\s*/i, ""), new Date(x.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), compact(x.engagement), compact(x.likes), compact(x.comments), compact(x.shares)]),
-        meta.color, ["left", "left", "left", "right", "right", "right", "right"]);
+        meta.color, ["left", "left", "left", "right", "right", "right", "right"], H - py - 9 - 15);
     } else {
       setText(doc, MUTED); doc.setFontSize(9); doc.text("No posts with engagement numbers in this period.", M + 5, py + 22);
     }
@@ -312,7 +394,7 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
     barList(doc, M + 4, cy + 16, half - 8, hh - 20, w.trafficSources.map((t) => ({ label: t.source, value: t.sessions })), [26, 143, 92]);
     card(doc, M + half + 3, cy, half, hh, w.pagesAreViews ? "Top pages" : "Top landing pages", w.pagesAreViews ? "By views" : "By sessions");
     table(doc, autoTable, M + half + 6, cy + 14, half - 6, ["Page", w.pagesAreViews ? "Views" : "Sessions", "Bounce"],
-      w.topLandingPages.slice(0, 9).map((r) => [r.page.slice(0, 70), compact(r.sessions), pct(r.bounceRate)]), [26, 143, 92], ["left", "right", "right"]);
+      w.topLandingPages.slice(0, 9).map((r) => [r.page.slice(0, 70), compact(r.sessions), pct(r.bounceRate)]), [26, 143, 92], ["left", "right", "right"], hh - 18);
     footer();
   }
   return doc;
