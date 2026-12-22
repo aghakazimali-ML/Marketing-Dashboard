@@ -429,3 +429,15 @@ h3,
   .stack-table td:first-child { justify-content: flex-start; text-align: left; font-weight: 600; }
   .stack-table td:first-child::before { display: none; }
 }
+
+/* Grid and flex children may shrink below their content width, so one wide child cannot widen the whole page on a phone. */
+.grid > * {
+  min-width: 0;
+}
+
+/* Phones: comfortable touch targets for dropdowns. */
+@media (max-width: 639px) {
+  main select {
+    min-height: 2.75rem;
+  }
+}

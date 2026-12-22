@@ -163,7 +163,7 @@ function OverviewContent() {
                   <option value="month">Monthly</option>
                 </select>
               </label>
-              <fieldset className="flex items-center gap-3 text-sm">
+              <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <legend className="sr-only">Series</legend>
                 {(Object.keys(SERIES) as SeriesKey[]).map((k) => (
                   <label key={k} className="inline-flex items-center gap-1.5">

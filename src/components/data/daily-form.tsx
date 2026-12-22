@@ -100,7 +100,7 @@ export function DailyForm({ kind, channels }: { kind: "social" | "website"; chan
   return (
     <div className="space-y-5">
       <SectionCard title={kind === "social" ? "Add numbers" : "Add website numbers"} subtitle="Fill only what you know. Blank fields stay as they are. New numbers are added to what is stored; nothing is removed.">
-        <div role="tablist" aria-label="Period" className="mb-4 inline-flex gap-1 rounded-full border border-line bg-card p-1">
+        <div role="tablist" aria-label="Period" className="mb-4 inline-flex max-w-full flex-wrap gap-1 rounded-full border border-line bg-card p-1">
           {(["day", "week", "month"] as const).map((p) => (
             <button key={p} role="tab" type="button" aria-selected={period === p} onClick={() => { setPeriod(p); setOverwrite(false); setError(null); }} className={`rounded-full px-4 py-1.5 text-sm font-medium ${period === p ? "bg-teal-600 text-on-accent" : "text-muted hover:text-ink"}`}>
               {p === "day" ? "Daily" : p === "week" ? "Weekly" : "Monthly"}
