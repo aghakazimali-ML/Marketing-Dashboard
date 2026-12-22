@@ -87,7 +87,7 @@ function MobileNav() {
     <div className="lg:hidden">
       <div className="app-sidebar flex items-center justify-between gap-3 border-r-0 border-b border-[var(--line)] px-4 py-2">
         <Link href={`/${search}`} aria-label={`${DASHBOARD_NAME} overview`}>
-          <BrandLogo priority placement="dashboard" className="w-14 rounded-xl p-1" />
+          <BrandLogo priority className="w-14 rounded-xl p-1" />
         </Link>
         <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className="flex size-11 items-center justify-center rounded-full border border-line bg-card text-navy-900">
           <Menu size={20} aria-hidden="true" />
@@ -157,7 +157,7 @@ export function Sidebar() {
     <aside className="app-sidebar hidden w-64 shrink-0 flex-col lg:sticky lg:top-0 lg:flex lg:h-screen" aria-label="Primary">
       <div className="px-4 pt-5 pb-2">
         <Link href={`/${search}`} aria-label={`${DASHBOARD_NAME} overview`} className="block">
-          <BrandLogo priority placement="dashboard" className="w-full p-3" />
+          <BrandLogo priority className="w-full p-3" />
         </Link>
       </div>
       <nav className="relative flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
