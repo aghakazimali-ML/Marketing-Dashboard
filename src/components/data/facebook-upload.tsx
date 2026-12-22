@@ -14,6 +14,7 @@ export function FacebookUpload({ channels, onImported, platform = "FACEBOOK" }: 
   const pages = channels.filter((c) => c.platform === platform);
   const [pageId, setPageId] = useState(pages[0]?.id ?? NEW);
   const [newName, setNewName] = useState("");
+  const [total, setTotal] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,7 @@ export function FacebookUpload({ channels, onImported, platform = "FACEBOOK" }: 
     for (const f of fs) form.append("files", f);
     form.append("dryRun", String(dryRun));
     form.append("platform", platform);
+    if (total.trim()) form.append("totalFollowers", total);
     if (pageId === NEW) form.append("newName", newName);
     else form.append("channelId", pageId);
     const res = await fetch("/api/manual/facebook", { method: "POST", body: form, credentials: "same-origin" });
@@ -79,6 +81,11 @@ export function FacebookUpload({ channels, onImported, platform = "FACEBOOK" }: 
           </div>
         ) : null}
         {pageId === NEW ? <TextField label={ig ? "Account name" : "Page name"} value={newName} onChange={setNewName} placeholder="NETS International" /> : null}
+      </div>
+
+      <div className="mt-4 max-w-xs">
+        <TextField label={`Total followers today (optional)`} value={total} onChange={(v) => { setTotal(v); setSummary(null); }} placeholder="51900" />
+        <p className="mt-1 text-xs text-muted">Meta files only give new follows per day. Enter today&apos;s total (for example 51900) and the running total is worked out for every day.</p>
       </div>
 
       <div className="mt-4">

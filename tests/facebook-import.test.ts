@@ -90,4 +90,11 @@ describe("Facebook daily exports", () => {
     expect(p.posts[0]).toMatchObject({ saves: 5, likes: 4, engagementRate: 10 });
     expect(p.warnings.join(" ")).toMatch(/other accounts \(other\)/);
   });
+  it("works out a running follower total backwards from today's total", async () => {
+    const parsed = parseFacebookCsvs(FILES);
+    const out = await importFacebook(parsed, { newName: "NETS International" }, false, "FACEBOOK", 1000);
+    const rows = await prisma.channelDailyMetric.findMany({ where: { channelId: out.channel.id! }, orderBy: { date: "asc" }, select: { followers: true } });
+    expect(rows.map((r) => r.followers)).toEqual([995, 997, 1000]);
+    expect(out.warnings.join(" ")).toMatch(/worked out backwards/);
+  });
 });

@@ -20,7 +20,7 @@ const CHUNK = 500;
 
 export type MetaPlatform = "FACEBOOK" | "INSTAGRAM";
 
-export async function importFacebook(parsed: ParsedFacebook, target: { channelId?: string; newName?: string }, dryRun: boolean, platform: MetaPlatform = "FACEBOOK"): Promise<FacebookSummary> {
+export async function importFacebook(parsed: ParsedFacebook, target: { channelId?: string; newName?: string }, dryRun: boolean, platform: MetaPlatform = "FACEBOOK", totalFollowers?: number): Promise<FacebookSummary> {
   let channel: FacebookSummary["channel"];
   if (target.channelId) {
     const ch = await prisma.channel.findUnique({ where: { id: target.channelId }, select: { id: true, name: true, platform: true } });
@@ -36,6 +36,15 @@ export async function importFacebook(parsed: ParsedFacebook, target: { channelId
   }
 
   const { days } = parsed;
+  // Meta only exports new follows per day. Given today's total, work backwards to a running total per day.
+  const running = new Map<number, number>();
+  if (totalFollowers != null) {
+    let left = totalFollowers;
+    for (let i = days.length - 1; i >= 0; i--) {
+      running.set(i, Math.max(0, left));
+      left -= days[i].newFollowers ?? 0;
+    }
+  }
   let replacesDays = 0;
   let keptDays = 0;
   if (channel.id) {
@@ -52,7 +61,9 @@ export async function importFacebook(parsed: ParsedFacebook, target: { channelId
     posts: parsed.posts.length,
     replacesDays,
     keptDays,
-    warnings: [...parsed.warnings],
+    warnings: totalFollowers != null
+      ? [...parsed.warnings.filter((w) => !w.includes("no running follower total")), `Followers: ${totalFollowers.toLocaleString("en")} on ${iso(parsed.periodEnd)}; earlier days are worked out backwards from the daily new follows (unfollows are not in Meta's files, so older totals are approximate).`]
+      : [...parsed.warnings],
     written: false,
   };
   if (channel.id && parsed.posts.length) {
@@ -88,10 +99,11 @@ export async function importFacebook(parsed: ParsedFacebook, target: { channelId
       for (let i = 0; i < days.length; i += CHUNK) {
         const p = days.slice(i, i + CHUNK);
         await tx.$executeRaw`
-          INSERT INTO "ChannelDailyMetric" ("id", "channelId", "date", "impressions", "profileVisits", "clicks", "newFollowers", "engagement", "reach", "source", "fetchedAt")
-          SELECT gen_random_uuid()::text, ${channelId}, t.d, t.im, t.pv, t.cl, t.nf, t.en, t.re, 'import', now()
+          INSERT INTO "ChannelDailyMetric" ("id", "channelId", "date", "impressions", "profileVisits", "clicks", "newFollowers", "engagement", "reach", "followers", "source", "fetchedAt")
+          SELECT gen_random_uuid()::text, ${channelId}, t.d, t.im, t.pv, t.cl, t.nf, t.en, t.re, t.fo, 'import', now()
           FROM unnest(${p.map((x) => x.date)}::timestamp[], ${p.map((x) => x.impressions)}::int[], ${p.map((x) => x.profileVisits)}::int[], ${p.map((x) => x.clicks)}::int[],
-            ${p.map((x) => x.newFollowers)}::int[], ${p.map((x) => x.engagement)}::int[], ${p.map((x) => x.reach)}::int[]) AS t(d, im, pv, cl, nf, en, re)
+            ${p.map((x) => x.newFollowers)}::int[], ${p.map((x) => x.engagement)}::int[], ${p.map((x) => x.reach)}::int[],
+            ${p.map((_, j) => running.get(i + j) ?? null)}::int[]) AS t(d, im, pv, cl, nf, en, re, fo)
           ON CONFLICT ("channelId", "date") DO UPDATE SET
             "impressions" = COALESCE(EXCLUDED."impressions", "ChannelDailyMetric"."impressions"),
             "profileVisits" = COALESCE(EXCLUDED."profileVisits", "ChannelDailyMetric"."profileVisits"),
@@ -99,6 +111,7 @@ export async function importFacebook(parsed: ParsedFacebook, target: { channelId
             "newFollowers" = COALESCE(EXCLUDED."newFollowers", "ChannelDailyMetric"."newFollowers"),
             "engagement" = COALESCE(EXCLUDED."engagement", "ChannelDailyMetric"."engagement"),
             "reach" = COALESCE(EXCLUDED."reach", "ChannelDailyMetric"."reach"),
+            "followers" = COALESCE(EXCLUDED."followers", "ChannelDailyMetric"."followers"),
             "fetchedAt" = now()
           WHERE "ChannelDailyMetric"."source" = 'import'`;
       }

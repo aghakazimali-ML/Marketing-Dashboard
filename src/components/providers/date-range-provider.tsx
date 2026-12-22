@@ -31,12 +31,12 @@ function parseDay(value: string | null): Date | null {
 
 function fromParams(sp: URLSearchParams): DateRange {
   const preset = sp.get("preset");
-  if (!isDatePreset(preset)) return resolveDateRange("last_30");
+  if (!isDatePreset(preset)) return resolveDateRange("ytd");
   if (preset === "custom") {
     const start = parseDay(sp.get("from"));
     const end = parseDay(sp.get("to"));
     if (start && end && !validateCustomRange(start, end)) return resolveDateRange("custom", start, end);
-    return resolveDateRange("last_30");
+    return resolveDateRange("ytd");
   }
   return resolveDateRange(preset);
 }
