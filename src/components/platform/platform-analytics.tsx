@@ -151,10 +151,13 @@ export function PlatformAnalytics({
       ) : null}
 
       <section aria-label={`${title} key metrics`} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {CARDS[extraMetrics].map((c, i) => {
+        {CARDS[extraMetrics].flatMap((c) => {
           const daily = aggregateMetric(platform, rows, c.key);
           const fromPosts = daily === null && POST_KEYS.includes(c.key) ? postSum(data.posts, c.key) : null;
           const value = daily ?? fromPosts;
+          // A metric with no number in this period is left off the page instead of showing an empty card.
+          return value === null ? [] : [{ c, fromPosts, value }];
+        }).map(({ c, fromPosts, value }, i) => {
           const provided = isMetricProvided(platform, c.key);
           const delta = previousRows && fromPosts === null ? deltaPct(value, aggregateMetric(platform, previousRows, c.key)) : undefined;
           return (
