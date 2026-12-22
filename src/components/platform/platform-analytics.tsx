@@ -150,7 +150,7 @@ export function PlatformAnalytics({
         </div>
       ) : null}
 
-      <section aria-label={`${title} key metrics`} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label={`${title} key metrics`} className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {CARDS[extraMetrics].flatMap((c) => {
           const daily = aggregateMetric(platform, rows, c.key);
           const fromPosts = daily === null && POST_KEYS.includes(c.key) ? postSum(data.posts, c.key) : null;

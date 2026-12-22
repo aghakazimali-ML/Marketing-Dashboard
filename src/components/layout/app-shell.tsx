@@ -24,12 +24,12 @@ export function AppShell({
     <div className="app-stage flex min-h-screen flex-col lg:flex-row lg:items-start">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass-header sticky top-0 z-20 backdrop-blur-xl">
-          <div className="flex flex-col gap-4 px-6 py-4 max-lg:px-4">
+        <header className="glass-header z-20 backdrop-blur-xl lg:sticky lg:top-0">
+          <div className="flex flex-col gap-3 px-6 py-4 max-lg:px-4 max-lg:py-3">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h1 className="text-3xl text-navy-900">{title}</h1>
+                  <h1 className="text-2xl text-navy-900 sm:text-3xl">{title}</h1>
                   {subtitle ? <p className="mt-0.5 text-sm text-muted">{subtitle}</p> : null}
                 </div>
                 <UserMenu />
@@ -38,7 +38,7 @@ export function AppShell({
             {hideRange ? null : <DateRangePicker />}
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-6 pt-2 pb-10 max-lg:px-4">
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-6 pt-2 pb-10 max-lg:px-4 max-lg:pb-28">
           {children}
         </main>
       </div>
