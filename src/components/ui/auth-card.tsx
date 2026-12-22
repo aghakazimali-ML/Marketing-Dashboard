@@ -1,6 +1,7 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { BrandLogo } from "@/components/ui/brand-logo";
 
@@ -64,16 +65,30 @@ export function AuthCard({ title, subtitle, children }: { title?: string; subtit
   );
 }
 
+/** Password fields get an eye button to show or hide what was typed; pass `revealed` to control it from outside. */
 export function TextField({
   label,
   hint,
+  revealed,
+  onRevealedChange,
   ...props
-}: { label: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+}: { label: string; hint?: string; revealed?: boolean; onRevealedChange?: (v: boolean) => void } & React.InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
+  const [ownRevealed, setOwnRevealed] = useState(false);
+  const isPassword = props.type === "password";
+  const shown = revealed ?? ownRevealed;
+  const Icon = shown ? EyeOff : Eye;
   return (
     <div className="mt-3 block text-sm">
       <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-muted">{label}</label>
-      <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...props} className="w-full rounded-2xl border border-line bg-sand-50 px-4 py-3 text-sm text-ink transition-colors focus:border-teal-500 focus:bg-surface" />
+      <div className="relative">
+        <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...props} type={isPassword && shown ? "text" : props.type} {...(isPassword ? { autoCapitalize: "none", spellCheck: false } : {})} className={`w-full rounded-2xl border border-line bg-sand-50 py-3 pl-4 text-sm text-ink transition-colors focus:border-teal-500 focus:bg-surface ${isPassword ? "pr-12" : "pr-4"}`} />
+        {isPassword ? (
+          <button type="button" aria-label={`${shown ? "Hide" : "Show"} ${label.toLowerCase()}`} aria-controls={id} onClick={() => (onRevealedChange ?? setOwnRevealed)(!shown)} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-2xl text-muted hover:text-ink">
+            <Icon size={18} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
       {hint ? <p id={`${id}-hint`} className="mt-1 text-[11px] text-muted">{hint}</p> : null}
     </div>
   );

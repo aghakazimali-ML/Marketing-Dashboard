@@ -59,10 +59,9 @@ function PasswordCard({ role, title, subtitle, changedAt, loaded, onSaved }: { r
     <SectionCard title={title} subtitle={subtitle}>
       {loaded ? <p className={`text-sm ${changedAt ? "text-muted" : "text-warn"}`}>{changedAt ? `Last changed ${format(new Date(changedAt), "MMM d, yyyy")}` : "Not set yet. Until you set it, only admins can sign in."}</p> : null}
       <form onSubmit={submit}>
-        <TextField label={`New ${title.toLowerCase()}`} type={visible ? "text" : "password"} required minLength={12} maxLength={128} value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" hint="At least 12 characters. Save it somewhere safe; it cannot be shown again." />
+        <TextField label={`New ${title.toLowerCase()}`} type="password" revealed={visible} onRevealedChange={setVisible} required minLength={12} maxLength={128} value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" hint="At least 12 characters. Save it somewhere safe; it cannot be shown again." />
         <div className="mt-2 flex gap-2">
           <button type="button" onClick={() => { setNext(generatePassword()); setVisible(true); }} className="rounded-full border border-line px-4 py-2 text-xs font-medium hover:bg-sand-100">Generate</button>
-          <button type="button" aria-pressed={visible} onClick={() => setVisible((v) => !v)} className="rounded-full border border-line px-4 py-2 text-xs font-medium hover:bg-sand-100">{visible ? "Hide" : "Show"}</button>
         </div>
         <TextField label="Current admin password" type="password" required maxLength={128} value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} autoComplete="current-password" />
         {error ? <p role="alert" className="mt-3 text-sm text-down">{error}</p> : null}
