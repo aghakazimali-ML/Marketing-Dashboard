@@ -5,7 +5,7 @@ export function parseRangeParams(sp: {
   from?: string;
   to?: string;
 }) {
-  const preset = (sp.preset as DatePreset) || "ytd";
+  const preset = (sp.preset as DatePreset) || "all";
   const from = sp.from ? new Date(sp.from) : undefined;
   const to = sp.to ? new Date(sp.to) : undefined;
   return resolveDateRange(preset, from, to);
