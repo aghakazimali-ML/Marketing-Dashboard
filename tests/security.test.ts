@@ -128,10 +128,11 @@ describe("shared passwords", () => {
     await login(post("/api/auth/login", { password: ADMIN_PW }));
     expect((await prisma.auditLog.findMany()).map((a) => a.action).sort()).toEqual(["login.failure", "login.success"]);
   });
-  it.each(["short", "NetsInternational2026!", "Password123456", "aaaaaaaaaaaaaaaa"])("rejects the weak password %s", (p) => {
+  it.each(["short", "Password123456", "aaaaaaaaaaaaaaaa"])("rejects the weak password %s", (p) => {
     expect(passwordProblem(p)).not.toBeNull();
   });
-  it("accepts unrelated words and random passwords", () => {
+  it("accepts unrelated words, company words and random passwords", () => {
+    expect(passwordProblem("NetsInternational2026!")).toBeNull();
     expect(passwordProblem(TEAM_PW)).toBeNull();
     expect(passwordProblem("aB3de-Fg7hj-Kmn9p-Qrs2t")).toBeNull();
   });

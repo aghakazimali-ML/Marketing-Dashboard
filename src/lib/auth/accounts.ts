@@ -34,12 +34,12 @@ export async function setPassword(role: SessionRole, newPassword: string): Promi
   });
 }
 
-const COMMON = /nets|international|dashboard|marketing|company|password|passwort|admin|team|welcome|letmein|qwerty|asdfgh|analytics|1234567890|12345678|123456/g;
+const COMMON = /dashboard|company|password|passwort|admin|team|welcome|letmein|qwerty|asdfgh|analytics|1234567890|12345678|123456/g;
 
 export function passwordProblem(password: string): string | null {
   if (password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;
   if (password.length > PASSWORD_MAX) return `Use at most ${PASSWORD_MAX} characters.`;
-  // One password guards the whole site, so company names and common words must not make up most of it.
+  // One password guards the whole site, so common words must not make up most of it.
   const rest = password.toLowerCase().replace(COMMON, "");
   if (rest.length < 8 || new Set(password).size < 6) return "That password is too easy to guess. Use several unrelated words or the Generate button.";
   return null;
