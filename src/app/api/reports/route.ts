@@ -5,6 +5,8 @@ import { buildReport } from "@/lib/reports/build";
 import { DASHBOARD_NAME } from "@/lib/brand";
 import { csvCell } from "@/lib/security/sanitize";
 
+const fmtDay = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
 export async function GET(req: NextRequest) {
   const access = await requireUser(req);
   if (!access.ok) return access.response;
@@ -12,7 +14,7 @@ export async function GET(req: NextRequest) {
   const sp = Object.fromEntries(req.nextUrl.searchParams);
   const { range } = await resolveRequestRange(sp);
   const format = sp.format || "json";
-  const { rows, website, topPosts, executiveSummary, kpi, kpiPlatforms, series, grain, postsByPlatform, lifetimeFollowers } = await buildReport(range, {
+  const { rows, website, topPosts, executiveSummary, kpi, kpiPlatforms, series, grain, postsByPlatform, lifetimeFollowers, insights, searchConsole } = await buildReport(range, {
     includePosts: true,
   });
 
@@ -47,7 +49,7 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({
-    meta: { title: `${DASHBOARD_NAME} Report`, period: range.label, generatedAt: new Date().toISOString() },
+    meta: { title: `${DASHBOARD_NAME} Report`, period: /\d{4}/.test(range.label) ? range.label : `${range.label} (${fmtDay(range.start)} – ${fmtDay(range.end)})`, generatedAt: new Date().toISOString() },
     executiveSummary,
     kpi,
     kpiPlatforms,
@@ -55,6 +57,8 @@ export async function GET(req: NextRequest) {
     allPagesComparison: rows,
     topPosts,
     website,
+    insights,
+    searchConsole,
     series,
     grain,
     postsByPlatform,

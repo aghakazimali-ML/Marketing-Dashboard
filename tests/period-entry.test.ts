@@ -133,3 +133,17 @@ describe("overview total followers", () => {
     expect((await get("2026-12-15", "2026-12-21")).totals.followers.value).toBe(180);
   });
 });
+
+describe("platform data coverage", () => {
+  it("trims a range that starts before the first stored day and leaves in-range queries alone", async () => {
+    const { trimToCoverage } = await import("@/lib/metrics/coverage");
+    await prisma.channelDailyMetric.deleteMany();
+    await prisma.channel.deleteMany();
+    const ch = await prisma.channel.create({ data: { platform: "LINKEDIN", name: "LI" } });
+    for (const d of ["2025-12-20", "2026-06-01", "2026-12-19"]) await prisma.channelDailyMetric.create({ data: { channelId: ch.id, date: new Date(`${d}T00:00:00Z`), impressions: 10, source: "import" } });
+    const range = (from: string, to: string) => ({ preset: "custom", start: new Date(2000 + Number(from.slice(2, 4)), Number(from.slice(5, 7)) - 1, Number(from.slice(8))), end: new Date(2000 + Number(to.slice(2, 4)), Number(to.slice(5, 7)) - 1, Number(to.slice(8)), 23, 59, 59), label: "x" }) as never;
+    expect((await trimToCoverage("LINKEDIN" as never, range("2025-07-01", "2026-12-22"))).shownRange).toEqual({ from: "2025-12-20", to: "2026-12-19" });
+    expect((await trimToCoverage("LINKEDIN" as never, range("2026-01-01", "2026-03-01"))).shownRange).toBeNull();
+    expect((await trimToCoverage("FACEBOOK" as never, range("2025-07-01", "2026-12-22"))).shownRange).toBeNull();
+  });
+});

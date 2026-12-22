@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth/authorization";
 import { Platform } from "@/generated/prisma/client";
 import { resolveRequestRange } from "@/lib/metrics/request";
+import { trimToCoverage } from "@/lib/metrics/coverage";
 import { getChannelMetricsForRange, getPostsForRange, leaderBy, rankBy } from "@/lib/metrics/queries";
 
 export async function GET(req: NextRequest) {
@@ -12,11 +13,13 @@ export async function GET(req: NextRequest) {
   const { range } = await resolveRequestRange(sp);
   const battleboard = sp.battleboard === "1";
 
-  const rows = await getChannelMetricsForRange(Platform.LINKEDIN, range);
-  const posts = await getPostsForRange(range, Platform.LINKEDIN);
+  // Only show the days LinkedIn actually has data for.
+  const { shown, shownRange } = await trimToCoverage(Platform.LINKEDIN, range);
+  const rows = await getChannelMetricsForRange(Platform.LINKEDIN, shown);
+  const posts = await getPostsForRange(shown, Platform.LINKEDIN);
 
   if (!battleboard) {
-    return NextResponse.json({ rows, posts });
+    return NextResponse.json({ rows, posts, shownRange });
   }
 
   // A leader only exists if at least one page reported that metric; "best average" needs both inputs.
@@ -34,6 +37,7 @@ export async function GET(req: NextRequest) {
   const bestPost = leaderBy(posts, (p) => p.engagement);
 
   return NextResponse.json({
+    shownRange,
     rows,
     leaders,
     bestPost,

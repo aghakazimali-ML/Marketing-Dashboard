@@ -4,6 +4,7 @@ import { Platform } from "@/generated/prisma/client";
 import { resolveRequestRange } from "@/lib/metrics/request";
 import { previousRange } from "@/lib/metrics/periods";
 import { prisma } from "@/lib/db";
+import { trimToCoverage } from "@/lib/metrics/coverage";
 import { getChannelMetricsForRange, getPostsForRange, getWebsiteMetrics } from "@/lib/metrics/queries";
 
 export async function GET(req: NextRequest) {
@@ -37,10 +38,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ website: { current, previous }, shownRange: trimmed ? { from: ymd(shown.start), to: ymd(shown.end) } : null });
   }
 
+  // Only show the days this platform actually has data for.
+  const { shown, shownRange } = await trimToCoverage(platform, range);
+  const shownPrev = shownRange ? previousRange(shown) : prev;
   const [rows, previousRows, posts] = await Promise.all([
-    getChannelMetricsForRange(platform, range),
-    getChannelMetricsForRange(platform, prev),
-    getPostsForRange(range, platform),
+    getChannelMetricsForRange(platform, shown),
+    getChannelMetricsForRange(platform, shownPrev),
+    getPostsForRange(shown, platform),
   ]);
-  return NextResponse.json({ rows, previousRows, posts });
+  return NextResponse.json({ rows, previousRows, posts, shownRange });
 }
