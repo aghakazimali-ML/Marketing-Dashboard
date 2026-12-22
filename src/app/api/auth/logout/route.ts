@@ -13,6 +13,6 @@ export async function POST(req: NextRequest) {
     path: "/",
     maxAge: 0,
   });
-  if (session) await audit("logout", { req, actor: { email: session.email, role: session.role } });
+  if (session) await audit("logout", { req, actor: session });
   return res;
 }

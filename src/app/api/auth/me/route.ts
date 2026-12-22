@@ -6,5 +6,5 @@ export async function GET(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return NextResponse.json({ email: session.email, role: session.role });
+  return NextResponse.json({ role: session.role });
 }

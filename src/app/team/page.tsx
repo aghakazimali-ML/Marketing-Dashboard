@@ -1,27 +1,13 @@
 "use client";
 
 import { AppShell } from "@/components/layout/app-shell";
-import { useAuth } from "@/components/providers/auth-provider";
-import { SectionCard } from "@/components/ui/section-card";
-import { TeamManager } from "@/components/team/team-manager";
+import { AdminGate } from "@/components/auth/admin-access";
+import { AccessManager } from "@/components/team/access-manager";
 
-export default function TeamPage() {
+export default function AccessPage() {
   return (
-    <AppShell title="Team & Access" subtitle="Manage company accounts and permissions" hideRange>
-      <TeamContent />
+    <AppShell title="Access" subtitle="Change the passwords and see recent activity" hideRange>
+      <AdminGate><AccessManager /></AdminGate>
     </AppShell>
-  );
-}
-
-function TeamContent() {
-  const user = useAuth();
-
-  if (user?.role === "ADMIN") return <TeamManager />;
-  if (!user) return <p className="text-sm text-muted">Loading access…</p>;
-
-  return (
-    <SectionCard title="Administrator access required">
-      <p className="text-sm text-muted">Only administrators can manage team accounts and access.</p>
-    </SectionCard>
   );
 }

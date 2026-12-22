@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { adminEmails } from "@/lib/email/alerts";
+import { notificationEmails } from "@/lib/email/alerts";
 import { escapeHtml, layout, sendEmail } from "@/lib/email/send";
 import { resolveDateRange } from "@/lib/metrics/periods";
 import { buildReport } from "@/lib/reports/build";
@@ -24,7 +24,7 @@ export async function sendDueDigest(now = new Date()): Promise<{ sent: boolean; 
   const range = resolveDateRange(frequency === "WEEKLY" ? "last_7" : "last_month", undefined, undefined, now);
   const report = await buildReport(range, { includePosts: true });
   const brand = DASHBOARD_NAME;
-  const to = [...new Set([...(await adminEmails()), ...(row?.reportRecipients ?? "").split(",").filter(Boolean)])];
+  const to = await notificationEmails();
   if (!to.length) return { sent: false, reason: "no recipients" };
 
   const k = report.kpi;

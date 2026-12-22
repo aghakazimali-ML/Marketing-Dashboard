@@ -4,15 +4,9 @@ import { safeNextPath } from "@/lib/auth/paths";
 
 const PUBLIC_PATHS = [
   "/login",
-  "/signup",
+  "/setup",
   "/api/auth/login",
-  "/api/auth/signup",
-  "/api/auth/invites/validate",
   "/api/auth/setup",
-  "/api/auth/forgot",
-  "/api/auth/reset",
-  "/forgot-password",
-  "/reset-password",
   "/privacy",
   "/api/health",
   // Authenticated by their own secret / signature, not the session cookie:

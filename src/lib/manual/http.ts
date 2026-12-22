@@ -11,7 +11,7 @@ export const idSchema = z.string().regex(/^[a-z0-9]{10,40}$/i, "Invalid id");
 export async function guard(req: NextRequest, perMinute = 120) {
   const access = await requireAdmin(req);
   if (!access.ok) return { ok: false as const, response: access.response };
-  const limit = rateLimit(`manual:${access.session.email}`, perMinute, 60_000);
+  const limit = rateLimit(`manual:${access.session.id}`, perMinute, 60_000);
   if (!limit.ok) {
     return { ok: false as const, response: NextResponse.json({ error: "Too many requests. Try again shortly." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }) };
   }

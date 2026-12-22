@@ -18,7 +18,7 @@ async function main() {
   await prisma.passwordResetToken.deleteMany();
   await prisma.auditLog.deleteMany();
   await prisma.apiKey.deleteMany();
-  console.log("Installation data cleared. The owner account and environment configuration were preserved.");
+  console.log("Installation data cleared. The access passwords and environment configuration were preserved.");
 }
 
 main()

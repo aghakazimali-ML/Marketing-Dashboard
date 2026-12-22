@@ -15,8 +15,8 @@ export async function requireUser(req: NextRequest) {
 }
 
 /**
- * Resolve the session against the database so that password changes, role changes and
- * deactivation take effect immediately (JWT sessionVersion must match).
+ * Resolve the session against the database so that password changes take
+ * effect immediately (JWT sessionVersion must match).
  */
 export async function getCurrentSession(req: NextRequest): Promise<DashboardSession | null> {
   return resolveSession(await getRequestSession(req));
@@ -27,10 +27,10 @@ export async function getCurrentSession(req: NextRequest): Promise<DashboardSess
  * passes it to the client so the server HTML and the first client render agree on what the sidebar shows.
  * Never throws: any failure means "not signed in" and the client falls back to /api/auth/me.
  */
-export async function getServerUser(): Promise<{ email: string; role: DashboardSession["role"] } | null> {
+export async function getServerUser(): Promise<{ role: DashboardSession["role"] } | null> {
   try {
     const session = await resolveSession(await getServerSession());
-    return session ? { email: session.email, role: session.role } : null;
+    return session ? { role: session.role } : null;
   } catch {
     return null;
   }
@@ -38,22 +38,8 @@ export async function getServerUser(): Promise<{ email: string; role: DashboardS
 
 async function resolveSession(session: DashboardSession | null): Promise<DashboardSession | null> {
   if (!session) return null;
-
-  if (session.teamMemberId) {
-    const member = await prisma.teamMember.findUnique({
-      where: { id: session.teamMemberId },
-      select: { role: true, isActive: true, sessionVersion: true, email: true },
-    });
-    if (!member?.isActive || member.sessionVersion !== session.sessionVersion) return null;
-    return { ...session, email: member.email, role: member.role };
-  }
-
-  const owner = await prisma.dashboardOwner.findUnique({
-    where: { email: session.email },
-    select: { sessionVersion: true },
-  });
-  if (!owner || owner.sessionVersion !== session.sessionVersion) return null;
-  return { ...session, role: "ADMIN" };
+  const access = await prisma.accessPassword.findUnique({ where: { role: session.role }, select: { sessionVersion: true } });
+  return access?.sessionVersion === session.sessionVersion ? session : null;
 }
 
 export async function requireAdmin(req: NextRequest) {

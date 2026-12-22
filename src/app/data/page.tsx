@@ -3,8 +3,7 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { AppShell } from "@/components/layout/app-shell";
-import { useAuth } from "@/components/providers/auth-provider";
-import { SectionCard } from "@/components/ui/section-card";
+import { AdminGate } from "@/components/auth/admin-access";
 import { Notice, useChannels } from "@/components/data/common";
 import { DailyForm } from "@/components/data/daily-form";
 import { PostsForm } from "@/components/data/posts-form";
@@ -32,20 +31,14 @@ type Tab = (typeof TABS)[number]["id"];
 export default function DataPage() {
   return (
     <AppShell title="Add data" subtitle="Enter numbers by hand or upload files. New data is added to what you already have" hideRange>
-      <DataContent />
+      <AdminGate><DataContent /></AdminGate>
     </AppShell>
   );
 }
 
 function DataContent() {
-  const user = useAuth();
   const { channels, error, reload } = useChannels();
   const [tab, setTab] = useState<Tab>("social");
-
-  if (!user) return <p className="text-sm text-muted">Loading access…</p>;
-  if (user.role !== "ADMIN") {
-    return <SectionCard title="Administrator access required"><p className="text-sm text-muted">Only administrators can add or change data.</p></SectionCard>;
-  }
 
   return (
     <div className="space-y-5">

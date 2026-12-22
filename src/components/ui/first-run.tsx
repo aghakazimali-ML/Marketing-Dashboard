@@ -9,7 +9,7 @@ export function FirstRunChecklist({ hasChannels, hasData, isAdmin }: { hasChanne
   const steps: Step[] = [
     { label: "Add your pages", done: hasChannels, href: "/sync", hint: "Add each LinkedIn page, Facebook page, Instagram account, YouTube channel and website on the Pages screen." },
     { label: "Add your data", done: hasData, href: "/data", hint: "Type in daily, weekly or monthly numbers, or upload a CSV or platform file. New data is added to what is already stored." },
-    { label: "Invite your team", done: false, href: "/team", hint: "Add analysts so they can view dashboards and reports (optional)." },
+    { label: "Set the team password", done: false, href: "/team", hint: "Share it with colleagues so they can view the dashboard and reports (optional)." },
   ];
   return (
     <SectionCard title="Get started" subtitle={isAdmin ? "Three quick steps to a working dashboard" : "An administrator needs to add data before it appears here"}>

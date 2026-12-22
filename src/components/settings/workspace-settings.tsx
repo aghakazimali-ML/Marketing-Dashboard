@@ -77,7 +77,7 @@ export function WorkspaceSettings() {
 
   return (
     <div id="settings" className="space-y-6">
-      <SectionCard title="Scheduled email reports" subtitle="A performance digest emailed to administrators and extra recipients.">
+      <SectionCard title="Scheduled email reports" subtitle="A performance digest emailed to the people listed below.">
         <form onSubmit={(e) => save(e, { reportFrequency: frequency, reportRecipients: recipients.split(",").map((x) => x.trim()).filter(Boolean) }, "Report schedule saved")} className="grid gap-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
             <div>
               <label htmlFor="freq" className="mb-1 block text-[11px] font-semibold tracking-wide text-muted uppercase">Frequency</label>
@@ -88,7 +88,7 @@ export function WorkspaceSettings() {
               </select>
             </div>
             <div>
-              <label htmlFor="recips" className="mb-1 block text-[11px] font-semibold tracking-wide text-muted uppercase">Extra recipients (comma separated)</label>
+              <label htmlFor="recips" className="mb-1 block text-[11px] font-semibold tracking-wide text-muted uppercase">Recipients (comma separated)</label>
               <input id="recips" value={recipients} onChange={(e) => setRecipients(e.target.value)} placeholder="ceo@example.com, team@example.com" className={`${input} w-full`} />
             </div>
             <button type="submit" className={btn}>Save</button>

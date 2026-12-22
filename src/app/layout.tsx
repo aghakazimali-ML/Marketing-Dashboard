@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: DASHBOARD_NAME,
   description: `${DASHBOARD_NAME} dashboard for social media and website performance insights.`,
+  robots: { index: false, follow: false },
 };
 
 export default async function RootLayout({

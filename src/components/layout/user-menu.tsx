@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { KeyRound, LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react";
+import { Palette, LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react";
 import { useSession } from "@/components/providers/auth-provider";
 import { ACCENTS, useTheme, type Theme } from "@/components/providers/theme-provider";
 
@@ -14,7 +14,11 @@ const THEMES: { value: Theme; label: string; icon: typeof Sun }[] = [
 ];
 
 function roleLabel(role: string) {
-  return role === "ADMIN" ? "Administrator" : "Analyst";
+  return role === "ADMIN" ? "Admin" : "Viewer";
+}
+
+function roleHint(role: string) {
+  return role === "ADMIN" ? "Can make changes" : "View only";
 }
 
 function ThemeSwitch() {
@@ -71,13 +75,13 @@ export function SidebarUser() {
             <UserRound size={18} />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-white" title={user.email}>{user.email}</p>
-            <p className="text-xs text-white/70">{roleLabel(user.role)}</p>
+            <p className="text-sm font-medium text-white">{roleLabel(user.role)}</p>
+            <p className="text-xs text-white/70">{roleHint(user.role)}</p>
           </div>
         </div>
         <div className="mt-3 flex gap-2">
           <Link href="/account" className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-2 py-1.5 text-xs font-medium text-[#0e2a1d] hover:bg-white/90">
-            <KeyRound size={13} aria-hidden="true" /> Account
+            <Palette size={13} aria-hidden="true" /> Theme
           </Link>
           <button type="button" onClick={() => void signOut()} className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/30 px-2 py-1.5 text-xs text-white hover:bg-white/10">
             <LogOut size={13} aria-hidden="true" /> Sign out
@@ -117,17 +121,17 @@ export function UserMenu() {
         className="flex size-10 items-center justify-center rounded-full border border-line bg-surface text-navy-900"
       >
         <UserRound size={18} aria-hidden="true" />
-        <span className="sr-only">Account menu for {user.email}</span>
+        <span className="sr-only">Menu</span>
       </button>
       {open ? (
         <div role="menu" className="absolute right-0 z-30 mt-2 w-64 space-y-3 rounded-2xl border border-line bg-surface p-3 shadow-xl">
           <div>
-            <p className="truncate text-sm font-medium text-navy-900" title={user.email}>{user.email}</p>
-            <p className="text-xs text-muted">{roleLabel(user.role)}</p>
+            <p className="text-sm font-medium text-navy-900">{roleLabel(user.role)}</p>
+            <p className="text-xs text-muted">{roleHint(user.role)}</p>
           </div>
           <ThemeSwitch />
           <Link role="menuitem" href="/account" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl px-2 py-2 text-sm hover:bg-sand-100">
-            <KeyRound size={15} aria-hidden="true" /> Account & password
+            <Palette size={15} aria-hidden="true" /> Theme
           </Link>
           <button role="menuitem" type="button" onClick={() => void signOut()} className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-sm hover:bg-sand-100">
             <LogOut size={15} aria-hidden="true" /> Sign out

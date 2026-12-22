@@ -5,14 +5,12 @@ import { clientIp } from "@/lib/security/client-ip";
 
 export type AuditAction =
   | "login.success" | "login.failure" | "login.locked" | "logout"
-  | "owner.created" | "password.changed" | "password.reset_requested" | "password.reset_completed"
-  | "invite.created" | "invite.accepted" | "invite.revoked"
-  | "member.role_changed" | "member.disabled" | "member.enabled"
+  | "setup.completed" | "password.changed"
   | "channel.created" | "channel.updated" | "channel.deleted" | "channel.token_changed" | "channel.oauth_connected"
   | "ai.settings_changed" | "sync.manual" | "sync.cron"
   | "data.manual_saved" | "data.manual_deleted" | "data.imported";
 
-type Actor = { email?: string | null; role?: string | null };
+type Actor = { role?: string | null };
 
 /** Append an audit record. Never throws: auditing must not break the action itself. */
 export async function audit(
@@ -23,7 +21,6 @@ export async function audit(
     await prisma.auditLog.create({
       data: {
         action,
-        actorEmail: opts.actor?.email ?? null,
         actorRole: opts.actor?.role ?? null,
         target: opts.target?.slice(0, 300) ?? null,
         success: opts.success ?? true,

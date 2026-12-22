@@ -40,6 +40,17 @@ enum AiProvider {
   GOOGLE
 }
 
+/// The two shared passwords: ADMIN (make changes) and ANALYST (view only). Only scrypt hashes are stored.
+model AccessPassword {
+  role           TeamRole @id
+  passwordHash   String
+  /// Bumped on every change; embedded in the session JWT so a change signs out everyone who used the old password.
+  sessionVersion Int      @default(0)
+  updatedAt      DateTime @updatedAt
+}
+
+/// LEGACY: DashboardOwner, TeamMember, TeamInvite and PasswordResetToken belong to the former email accounts.
+/// Nothing signs in with them any more; they are kept only so no destructive migration is needed.
 model DashboardOwner {
   id             Int      @id @default(1)
   name           String

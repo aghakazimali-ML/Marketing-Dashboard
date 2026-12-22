@@ -22,8 +22,9 @@ import {
   Search,
   Menu,
   X,
-  KeyRound,
+  Palette,
   LogOut,
+  LockKeyhole,
 } from "lucide-react";
 import { useAuth, useSession } from "@/components/providers/auth-provider";
 import { useDateRange } from "@/components/providers/date-range-provider";
@@ -35,6 +36,7 @@ const NAV: {
   href: string;
   label: string;
   icon: typeof LayoutDashboard;
+  /** Shown with a lock to viewers; the page asks for the admin password. */
   adminOnly?: boolean;
   /** Links that should not carry the date range. */
   noRange?: boolean;
@@ -51,8 +53,8 @@ const NAV: {
   { href: "/posts", label: "Posts", icon: Images },
   { href: "/reports", label: "Reports", icon: FileBarChart },
   { href: "/data", label: "Add data", icon: PenLine, adminOnly: true, noRange: true },
-  { href: "/sync", label: "Pages", icon: Layers, noRange: true },
-  { href: "/team", label: "Team & Access", icon: ShieldCheck, adminOnly: true, noRange: true },
+  { href: "/sync", label: "Pages", icon: Layers, adminOnly: true, noRange: true },
+  { href: "/team", label: "Access", icon: ShieldCheck, adminOnly: true, noRange: true },
   { href: "/settings", label: "Settings", icon: Settings, adminOnly: true, noRange: true },
 ];
 
@@ -78,7 +80,7 @@ function MobileNav() {
     document.body.style.overflow = "hidden";
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
   }, [open, setOpen]);
-  const items = NAV.filter((item) => !item.adminOnly || user?.role === "ADMIN");
+  const items = NAV;
   const href = (item: (typeof NAV)[number]) => `${item.href}${item.noRange ? "" : search}`;
   const bottom = BOTTOM.map((h) => items.find((i) => i.href === h)).filter((i): i is (typeof NAV)[number] => Boolean(i));
   const inBottom = bottom.some((i) => isActiveFor(pathname, i.href));
@@ -130,13 +132,14 @@ function MobileNav() {
                     <Link href={href(item)} aria-current={active ? "page" : undefined} className={clsx("flex min-h-12 items-center gap-3 rounded-2xl px-4 text-base font-medium", active ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-text,#fff)]" : "text-navy-900 hover:bg-[var(--nav-hover)]")}>
                       <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
                       {item.label}
+                      {item.adminOnly && user?.role === "ANALYST" ? <><LockKeyhole size={15} aria-hidden="true" className="ml-auto opacity-60" /><span className="sr-only">(admin password needed)</span></> : null}
                     </Link>
                   </li>
                 );
               })}
             </ul>
             <div className="flex gap-2 border-t border-[var(--line)] p-4">
-              <Link href="/account" className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-card text-sm font-medium text-navy-900"><KeyRound size={16} aria-hidden="true" /> Account</Link>
+              <Link href="/account" className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-card text-sm font-medium text-navy-900"><Palette size={16} aria-hidden="true" /> Appearance</Link>
               <button type="button" onClick={() => void signOut()} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-card text-sm font-medium text-navy-900"><LogOut size={16} aria-hidden="true" /> Sign out</button>
             </div>
           </div>
@@ -161,7 +164,7 @@ export function Sidebar() {
         </Link>
       </div>
       <nav className="relative flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
-        {NAV.filter((item) => !item.adminOnly || user?.role === "ADMIN").map((item) => {
+        {NAV.map((item) => {
           const isActive = isActiveFor(pathname, item.href);
           const Icon = item.icon;
           return (
@@ -176,6 +179,7 @@ export function Sidebar() {
             >
               <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
               {item.label}
+              {item.adminOnly && user?.role === "ANALYST" ? <><LockKeyhole size={13} aria-hidden="true" className="ml-auto opacity-60" /><span className="sr-only">(admin password needed)</span></> : null}
             </Link>
           );
         })}
