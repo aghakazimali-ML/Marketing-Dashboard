@@ -47,7 +47,7 @@ function WebsiteContent() {
 
   const sourceCols: Column<WebsiteMetrics["trafficSources"][number]>[] = [
     { key: "source", header: "Source", render: (r) => <span className="font-medium">{r.source}</span> },
-    { key: "users", header: "Users", align: "right", sortable: true, sortValue: (r) => r.users, render: (r) => formatMetric(r.users) },
+    { key: "users", header: w.pagesAreViews ? "Users (est.)" : "Users", align: "right", sortable: true, sortValue: (r) => r.users, render: (r) => formatMetric(r.users) },
     { key: "sessions", header: "Sessions", align: "right", sortable: true, sortValue: (r) => r.sessions, render: (r) => formatMetric(r.sessions) },
   ];
   const pageCols: Column<WebsiteMetrics["topLandingPages"][number]>[] = [

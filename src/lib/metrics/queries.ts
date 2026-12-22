@@ -169,9 +169,18 @@ export async function getWebsiteMetrics(range: DateRange): Promise<WebsiteMetric
     const stats = await periodStatsFor(range);
     if (stats) {
       const rows = (kind: string) => stats[kind] ?? [];
+      // The channel report has sessions only. Approximate users per channel from new users by first-visit channel,
+      // scaled so the channels add up to the site's total users.
+      const newBy = new Map(rows("NEW_USERS_BY_CHANNEL").map((r) => [r.key, r.value]));
+      const newSum = [...newBy.values()].reduce((x, y) => x + y, 0);
+      const totalUsers = result.users;
+      const usersFor = (key: string): number | null => {
+        const n = newBy.get(key);
+        return n === undefined || !newSum || !totalUsers ? null : Math.round((n * totalUsers) / newSum);
+      };
       if (!trafficSources.length) {
         result.trafficSources = rows("SESSIONS_BY_CHANNEL")
-          .map((r) => ({ source: r.key, users: null, sessions: r.value }))
+          .map((r) => ({ source: r.key, users: usersFor(r.key), sessions: r.value }))
           .sort((a, b) => (b.sessions ?? 0) - (a.sessions ?? 0));
       }
       if (!topLandingPages.length && rows("VIEWS_BY_PAGE").length) {

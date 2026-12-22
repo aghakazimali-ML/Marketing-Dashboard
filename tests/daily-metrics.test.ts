@@ -109,12 +109,14 @@ describe("website period-report fallback", () => {
       ["VIEWS_BY_PAGE", "Home", 50], ["VIEWS_BY_PAGE", "Long read", 50], ["VIEWS_BY_PAGE", "Quick", 50],
       ["PAGE_ENGAGEMENT_SEC", "Home", 20], ["PAGE_ENGAGEMENT_SEC", "Long read", 40], ["PAGE_ENGAGEMENT_SEC", "Quick", 0],
       ["BOUNCE_RATE", "overall", 50],
+      ["NEW_USERS_BY_CHANNEL", "Direct", 10], ["NEW_USERS_BY_CHANNEL", "Organic Search", 30],
     ];
     await prisma.websitePeriodStat.createMany({ data: rows.map(([kind, key, value]) => ({ channelId: ch.id, kind, key, value, periodStart, periodEnd })) });
 
     const m = await getWebsiteMetrics(range);
     expect(m.trafficSources[0]).toMatchObject({ source: "Organic Search", sessions: 300 });
     expect(m.conversions).toBe(20);
+    expect(m.trafficSources.map((t) => t.users)).toEqual([null, null]); // no total users stored in this test, so none is invented
     expect(m.avgSessionDurationSec).toBe(25); // (10*100 + 30*300) / 400
     expect(m.topLandingPages).toHaveLength(3);
     const bounce = Object.fromEntries(m.topLandingPages.map((p) => [p.page, p.bounceRate]));
