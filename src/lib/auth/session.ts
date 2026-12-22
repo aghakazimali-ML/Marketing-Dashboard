@@ -1,8 +1,11 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import type { NextResponse } from "next/server";
 
-export const SESSION_COOKIE = "dashboard_session";
+/** In production the __Host- prefix stops other sites on sibling subdomains from setting or replacing this cookie. */
+export const SESSION_COOKIE = process.env.NODE_ENV === "production" ? "__Host-dashboard_session" : "dashboard_session";
+/** Tokens issued for the former email accounts lack this audience and are rejected. */
+const AUDIENCE = "shared-access";
 /** Short-lived access token; active users are silently refreshed up to the absolute limit. */
 const ACCESS_TTL_SEC = 60 * 60;
 const ABSOLUTE_TTL_SEC = 12 * 60 * 60;
@@ -10,10 +13,10 @@ export const REFRESH_AFTER_SEC = 15 * 60;
 
 export type SessionRole = "ADMIN" | "ANALYST";
 export type DashboardSession = {
-  email: string;
+  /** Random per sign-in; used for rate limits. There are no personal accounts. */
+  id: string;
   role: SessionRole;
-  teamMemberId?: string;
-  /** Matches owner/member.sessionVersion; a bump revokes all older sessions. */
+  /** Matches AccessPassword.sessionVersion; a bump revokes all older sessions. */
   sessionVersion: number;
   /** Original sign-in time (seconds) so refreshes cannot extend a session forever. */
   signedInAt: number;
@@ -36,20 +39,18 @@ export function isAuthConfigured() {
 }
 
 export async function createSessionToken(
-  email: string,
-  role: SessionRole = "ADMIN",
-  teamMemberId?: string,
-  opts: { sessionVersion?: number; signedInAt?: number } = {}
+  role: SessionRole,
+  opts: { sessionVersion?: number; signedInAt?: number; id?: string } = {}
 ) {
   const now = Math.floor(Date.now() / 1000);
   return new SignJWT({
-    sub: email,
+    sub: opts.id ?? randomUUID(),
     role,
     sv: opts.sessionVersion ?? 0,
     sia: opts.signedInAt ?? now,
-    ...(teamMemberId ? { teamMemberId } : {}),
   })
     .setProtectedHeader({ alg: "HS256" })
+    .setAudience(AUDIENCE)
     .setIssuedAt(now)
     .setExpirationTime(now + ACCESS_TTL_SEC)
     .sign(getSecretKey());
@@ -57,21 +58,18 @@ export async function createSessionToken(
 
 export async function verifySessionToken(token: string): Promise<DashboardSession | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ["HS256"] });
+    const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ["HS256"], audience: AUDIENCE });
     const rawRole = String(payload.role ?? "").toUpperCase();
     if (rawRole !== "ADMIN" && rawRole !== "ANALYST") return null;
     const issuedAt = typeof payload.iat === "number" ? payload.iat : 0;
     const signedInAt = typeof payload.sia === "number" ? payload.sia : issuedAt;
     if (Date.now() / 1000 - signedInAt > ABSOLUTE_TTL_SEC) return null;
     return {
-      email: String(payload.sub ?? ""),
+      id: String(payload.sub ?? ""),
       role: rawRole as SessionRole,
       sessionVersion: typeof payload.sv === "number" ? payload.sv : 0,
       signedInAt,
       issuedAt,
-      ...(typeof payload.teamMemberId === "string"
-        ? { teamMemberId: payload.teamMemberId }
-        : {}),
     };
   } catch {
     return null;

@@ -9,7 +9,7 @@ import { apiRequest } from "@/lib/client/api";
 
 type Entry = { id: string; createdAt: string; actor: string | null; role: string | null; action: string; target: string | null; success: boolean; ip: string | null };
 
-/** Admin-only audit trail: logins, invites, role changes, credential changes, fetches. */
+/** Admin-only audit trail: sign-ins, password changes and data changes. */
 export function AuditLog() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -59,7 +59,7 @@ export function AuditLog() {
               {entries.map((e) => (
                 <tr key={e.id} className="border-t border-line/80 align-top">
                   <td data-label="When" className="px-3 py-2 whitespace-nowrap text-muted">{format(new Date(e.createdAt), "MMM d, HH:mm:ss")}</td>
-                  <td data-label="Who" className="px-3 py-2">{e.actor ?? "—"}{e.role ? <span className="ml-1 text-xs text-muted">({e.role.toLowerCase()})</span> : null}</td>
+                  <td data-label="Who" className="px-3 py-2">{e.actor ?? (e.role === "ADMIN" ? "Admin" : e.role === "ANALYST" ? "Viewer" : "—")}</td>
                   <td data-label="Action" className="px-3 py-2 font-mono text-xs">{e.action}</td>
                   <td data-label="Target" className="max-w-[16rem] truncate px-3 py-2 text-muted" title={e.target ?? undefined}>{e.target ?? "—"}</td>
                   <td data-label="Result" className="px-3 py-2">

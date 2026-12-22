@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminQuestion } from "@/components/auth/admin-access";
 import { Sidebar } from "@/components/layout/sidebar";
 import { DateRangePicker } from "@/components/layout/date-range-picker";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -22,6 +23,7 @@ export function AppShell({
 }) {
   return (
     <div className="app-stage flex min-h-screen flex-col lg:flex-row lg:items-start">
+      <AdminQuestion />
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="glass-header z-20 backdrop-blur-xl lg:sticky lg:top-0">

@@ -16,7 +16,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "rotate-secrets": "tsx scripts/rotate_secrets.ts",
-    "create-owner": "tsx scripts/create_owner.ts",
+    "set-password": "tsx scripts/set_password.ts",
     "backup": "tsx scripts/backup.ts",
     "restore": "tsx scripts/restore_backup.ts"
   },

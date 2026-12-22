@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { zipSync, strToU8 } from "fflate";
+import { signedInCookie } from "./helpers";
 import { prisma } from "@/lib/db";
-import { createSessionToken, hashPassword, SESSION_COOKIE } from "@/lib/auth/session";
 import { ExportError, parseExportZip } from "@/lib/searchconsole/parse";
 import { importSearchConsole } from "@/lib/searchconsole/store";
 import { getReport, getSearchDays, summarize } from "@/lib/searchconsole/queries";
@@ -23,8 +23,7 @@ beforeEach(async () => {
   await prisma.searchConsoleDaily.deleteMany();
   await prisma.channel.deleteMany();
   await prisma.auditLog.deleteMany();
-  await prisma.teamMember.deleteMany();
-  await prisma.dashboardOwner.deleteMany();
+  await prisma.accessPassword.deleteMany();
 });
 
 describe("parsing", () => {
@@ -94,10 +93,8 @@ describe("import and queries", () => {
 
 describe("API", () => {
   async function cookies() {
-    await prisma.dashboardOwner.create({ data: { id: 1, name: "O", email: "own@x.com", passwordHash: await hashPassword("correct-horse-battery") } });
-    const admin = `${SESSION_COOKIE}=${await createSessionToken("own@x.com", "ADMIN", undefined, { sessionVersion: 0 })}`;
-    const m = await prisma.teamMember.create({ data: { name: "A", email: "an@x.com", role: "ANALYST", passwordHash: await hashPassword("correct-horse-battery"), isActive: true } });
-    const analyst = `${SESSION_COOKIE}=${await createSessionToken("an@x.com", "ANALYST", m.id, { sessionVersion: m.sessionVersion })}`;
+    const admin = await signedInCookie("ADMIN");
+    const analyst = await signedInCookie("ANALYST");
     return { admin, analyst };
   }
   const form = (file: Uint8Array, extra: Record<string, string>) => {

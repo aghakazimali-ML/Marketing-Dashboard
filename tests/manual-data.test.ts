@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
+import { signedInCookie } from "./helpers";
 import { prisma } from "@/lib/db";
-import { createSessionToken, hashPassword, SESSION_COOKIE } from "@/lib/auth/session";
 import { parseCsv } from "@/lib/manual/csv";
 import { parseDay, parseNumber, parseValues, SOCIAL_FIELDS } from "@/lib/manual/fields";
 import { runImport } from "@/lib/manual/import";
@@ -21,8 +21,7 @@ beforeEach(async () => {
   await prisma.channelDailyMetric.deleteMany();
   await prisma.channel.deleteMany();
   await prisma.auditLog.deleteMany();
-  await prisma.teamMember.deleteMany();
-  await prisma.dashboardOwner.deleteMany();
+  await prisma.accessPassword.deleteMany();
 });
 
 describe("parsing", () => {
@@ -131,10 +130,8 @@ describe("CSV import", () => {
 
 describe("manual API access", () => {
   async function cookieFor(role: "ADMIN" | "ANALYST") {
-    await prisma.dashboardOwner.create({ data: { id: 1, name: "O", email: "own@x.com", passwordHash: await hashPassword("correct-horse-battery") } });
-    if (role === "ADMIN") return `${SESSION_COOKIE}=${await createSessionToken("own@x.com", "ADMIN", undefined, { sessionVersion: 0 })}`;
-    const m = await prisma.teamMember.create({ data: { name: "A", email: "an@x.com", role: "ANALYST", passwordHash: await hashPassword("correct-horse-battery"), isActive: true } });
-    return `${SESSION_COOKIE}=${await createSessionToken("an@x.com", "ANALYST", m.id, { sessionVersion: m.sessionVersion })}`;
+    if (role === "ADMIN") return await signedInCookie("ADMIN");
+    return await signedInCookie("ANALYST");
   }
   const req = (cookie: string | null, body: unknown, url = "http://localhost/api/manual/daily") =>
     new NextRequest(url, { method: "PUT", headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });

@@ -1,49 +1,53 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth/authorization";
-import {
-  findAccountByEmail,
-  passwordProblem,
-  setPassword,
-  startSession,
-  verifyAgainst,
-} from "@/lib/auth/accounts";
+import { prisma } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth/authorization";
+import { matchPassword, passwordProblem, setPassword, startSession } from "@/lib/auth/accounts";
 import { audit } from "@/lib/audit";
-import { rateLimit } from "@/lib/security/rate-limit";
+import { passwordAttemptsBlocked, passwordFailed } from "@/lib/security/password-attempts";
 
 const schema = z.object({
-  currentPassword: z.string().min(1).max(128),
+  role: z.enum(["ADMIN", "ANALYST"]),
+  adminPassword: z.string().min(1).max(128),
   newPassword: z.string().min(1).max(128),
 });
 
-/** Change your own password. Every other session is revoked; this one stays signed in. */
+/** When each password was last changed (never the password or its hash). */
+export async function GET(req: NextRequest) {
+  const access = await requireAdmin(req);
+  if (!access.ok) return access.response;
+  const rows = await prisma.accessPassword.findMany({ select: { role: true, updatedAt: true } });
+  const at = (role: string) => rows.find((r) => r.role === role)?.updatedAt ?? null;
+  return NextResponse.json({ ADMIN: at("ADMIN"), ANALYST: at("ANALYST") });
+}
+
+/** Change a shared password. Everyone using the old one is signed out; the admin making the change stays signed in. */
 export async function POST(req: NextRequest) {
-  const access = await requireUser(req);
+  const access = await requireAdmin(req);
   if (!access.ok) return access.response;
 
-  const limit = rateLimit(`pw-change:${access.session.email}`, 5, 15 * 60_000);
-  if (!limit.ok) {
-    return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } });
-  }
-
   const body = schema.safeParse(await req.json().catch(() => null));
-  if (!body.success) return NextResponse.json({ error: "Enter your current and new password." }, { status: 400 });
+  if (!body.success) return NextResponse.json({ error: "Enter the current admin password and the new password." }, { status: 400 });
+  const { role, adminPassword, newPassword } = body.data;
 
-  const problem = passwordProblem(body.data.newPassword);
+  const blocked = await passwordAttemptsBlocked(req);
+  if (blocked) return blocked;
+
+  if (!(await matchPassword(adminPassword, ["ADMIN"]))) {
+    passwordFailed(req);
+    await audit("login.failure", { req, actor: access.session, success: false, target: "password change" });
+    return NextResponse.json({ error: "The current admin password is incorrect." }, { status: 403 });
+  }
+
+  const problem = passwordProblem(newPassword);
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
-  if (body.data.newPassword === body.data.currentPassword) {
-    return NextResponse.json({ error: "Choose a password different from the current one." }, { status: 400 });
+  if (await matchPassword(newPassword)) {
+    return NextResponse.json({ error: "Choose a password that is not already in use here. The team and admin passwords must be different." }, { status: 400 });
   }
 
-  const account = await findAccountByEmail(access.session.email);
-  if (!account || !(await verifyAgainst(account, body.data.currentPassword))) {
-    await audit("password.changed", { req, actor: access.session, success: false });
-    return NextResponse.json({ error: "Current password is incorrect." }, { status: 403 });
-  }
-
-  const sessionVersion = await setPassword(account, body.data.newPassword);
+  const updated = await setPassword(role, newPassword);
   const res = NextResponse.json({ ok: true });
-  await startSession(res, { ...account, sessionVersion });
-  await audit("password.changed", { req, actor: access.session });
+  if (role === "ADMIN") await startSession(res, updated, access.session);
+  await audit("password.changed", { req, actor: access.session, target: role === "ADMIN" ? "admin password" : "team password" });
   return res;
 }

@@ -31,7 +31,7 @@ docker run -d --name dash-pg -e POSTGRES_USER=dash -e POSTGRES_PASSWORD=dash -e 
 npm install
 cp .env.example .env     # set DATABASE_URL, AUTH_SECRET, SECRETS_ENCRYPTION_KEY, SETUP_TOKEN
 npx prisma migrate deploy
-npm run dev              # http://localhost:3000 -> /signup (enter SETUP_TOKEN) or: npm run create-owner
+npm run dev              # http://localhost:3000 -> /setup (enter SETUP_TOKEN) or: npm run set-password -- admin
 ```
 
 Generate secrets with `openssl rand -base64 48`.
@@ -52,7 +52,7 @@ The compose file runs `postgres:16` (not published to the host, data in a named 
 git clone <repo> && cd Marketing-Dashboard && npm ci
 cp .env.example .env && $EDITOR .env     # DATABASE_URL -> your PostgreSQL
 npx prisma migrate deploy && npm run build
-npm run create-owner -- --email you@company.com --name "You"
+npm run set-password -- admin     # then: npm run set-password -- team
 NODE_ENV=production node .next/standalone/server.js     # behind systemd / pm2 + TLS proxy
 ```
 
@@ -84,12 +84,12 @@ Docker is the primary, tested route. Vercel works too, but the app needs a Postg
 | `npm run dev` / `build` / `start` | Next.js |
 | `npm test` | Vitest against a throwaway PostgreSQL database (`TEST_DATABASE_URL`, default `postgresql://dash:dash@127.0.0.1:5432/dashboard_test`; its schema is recreated each run) |
 | `npm run lint`, `npm run typecheck` | static checks |
-| `npm run create-owner` | create the first owner from the CLI |
+| `npm run set-password -- admin` / `-- team` | set or replace a shared password (first setup, or when it was forgotten) |
 | `npm run sync [-- LINKEDIN]` | run a fetch from the CLI |
 | `npm run rotate-secrets` | encrypt plaintext / re-encrypt credentials with the current key |
 | `npm run backup` / `restore -- <file>` | `pg_dump` backup (optionally AES-encrypted) / restore (needs `postgresql-client`) |
 | `npm run seed-demo` / `-- --clear` | load / remove clearly-labelled demo channels with 90 days of sample metrics (local trials only; refuses in production) |
-| `npm run db:clear-data` | wipe analytics, channels, team and AI settings (keeps the owner) |
+| `npm run db:clear-data` | wipe analytics, channels and AI settings (keeps the passwords) |
 
 ## How the numbers work
 
@@ -97,7 +97,7 @@ Docker is the primary, tested route. Vercel works too, but the app needs a Postg
 - **`null` means "not provided"** and shows as "—" with a reason; cross-platform totals say which platforms they include. No estimates are ever stored.
 - **Aggregation:** additive metrics are summed; followers = last known value; new followers = last − value before the range (fallback: reported daily gains); engagement rate = engagement ÷ impressions (Instagram: ÷ reach); bounce rate and session duration are session-weighted; GA4 "users" is the sum of daily active users.
 - **Sources:** LinkedIn versioned REST API (`202607`, DAY granularity), Meta Graph API `v25.0` (current *views / media view* metrics), YouTube Analytics API v2 + Data API v3, GA4 Data API (`keyEvents`). Versions live in `src/lib/metrics/catalog.ts`.
-- **Fetching:** a database lock prevents overlapping runs; 429/5xx retry with back-off; an auth error marks the channel **Needs reconnect** and emails admins (also 7 days before a known expiry).
+- **Fetching:** a database lock prevents overlapping runs; 429/5xx retry with back-off; an auth error marks the channel **Needs reconnect** and emails the report recipients from Settings (also 7 days before a known expiry).
 
 ## Adding data by hand
 
@@ -129,7 +129,9 @@ Use **Connect** next to a channel on *Pages & Fetch* (needs the OAuth app below)
 
 ## Security
 
-scrypt passwords (12+ chars) · login rate limits per IP **and** email with a 10-failure lockout · `SETUP_TOKEN` (or the CLI) to create the first owner · sessions revocable via `sessionVersion` (password change/reset, role change, disable) with 1 h tokens silently refreshed up to 12 h · forgot/reset password with single-use hashed 30-minute tokens · API tokens encrypted (AES-256-GCM, key id, rotation via `SECRETS_ENCRYPTION_KEY_PREVIOUS` + `npm run rotate-secrets`) · per-request nonce CSP, HSTS and other headers · `Origin` check on mutating requests · signed idempotent Safepay / Lemon Squeezy webhooks and redirects (server-side pricing, amount-mismatch rejection) · constant-time secret checks · API keys stored as hashes · audit log of logins, invites, role changes, credential changes and fetches · structured JSON logs with credentials redacted · production config validation. Set `TRUST_PROXY=true` only behind a proxy that overwrites `X-Forwarded-For`, and back up `SECRETS_ENCRYPTION_KEY` (without it stored tokens can't be decrypted).
+**Access.** There are no personal accounts. The *team password* opens the dashboard for viewing; the *admin password* is also needed to add, change or remove anything (Add data, Pages, Access, Settings, AI provider). People who enter with the team password are asked "Are you an admin?" and can continue as a viewer. Both passwords are changed under **Access**; changing one signs out everyone who used it, so change them when someone leaves. Because passwords are shared, the audit log shows *admin* or *viewer*, not a person.
+
+scrypt-hashed passwords (12+ chars, common words rejected) · lockout after 20 wrong passwords per IP in 15 minutes, counted in the database so it holds on serverless · `SETUP_TOKEN` (or the CLI) to set the first admin password · sessions revocable via `sessionVersion` with 1 h tokens silently refreshed up to 12 h · `__Host-` HTTP-only session cookie · API tokens encrypted (AES-256-GCM, key id, rotation via `SECRETS_ENCRYPTION_KEY_PREVIOUS` + `npm run rotate-secrets`) · per-request nonce CSP, HSTS and other headers · `Origin` check on mutating requests · signed idempotent Safepay / Lemon Squeezy webhooks and redirects (server-side pricing, amount-mismatch rejection) · constant-time secret checks · API keys stored as hashes · audit log of sign-ins, password changes and data changes · structured JSON logs with credentials redacted · production config validation. Set `TRUST_PROXY=true` only behind a proxy that overwrites `X-Forwarded-For`, and back up `SECRETS_ENCRYPTION_KEY` (without it stored tokens can't be decrypted).
 
 ## Operations
 

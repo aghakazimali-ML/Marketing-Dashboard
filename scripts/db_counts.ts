@@ -9,7 +9,7 @@ async function run() {
       ["websiteDaily", prisma.websiteDailyMetric.count()],
       ["posts", prisma.post.count()],
       ["syncRuns", prisma.syncRun.count()],
-      ["owners", prisma.dashboardOwner.count()],
+      ["accessPasswords", prisma.accessPassword.count()],
       ["teamMembers", prisma.teamMember.count()],
       ["invites", prisma.teamInvite.count()],
     ].map(async ([k, p]) => [k, await (p as Promise<number>)] as const));

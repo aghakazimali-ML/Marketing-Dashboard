@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `Up to ${MAX_ACTIVE_API_KEYS} API keys can be active at once. Revoke one first.` }, { status: 409 });
   }
   const { key, prefix, hash } = generateApiKey();
-  const row = await prisma.apiKey.create({ data: { name: body.data.name, prefix, keyHash: hash, createdBy: access.session.email } });
+  const row = await prisma.apiKey.create({ data: { name: body.data.name, prefix, keyHash: hash, createdBy: "admin" } });
   await audit("channel.token_changed", { req, actor: access.session, target: `api-key:${row.name}`, meta: { action: "created" } });
   // The full key is shown exactly once.
   return NextResponse.json({ id: row.id, name: row.name, prefix, key }, { status: 201 });

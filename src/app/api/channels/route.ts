@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
   const access = await requireAdmin(req);
   if (!access.ok) return access.response;
 
-  const limited = rateLimit(`channels:${access.session.email}`, 30, 60_000);
+  const limited = rateLimit(`channels:${access.session.id}`, 30, 60_000);
   if (!limited.ok) {
     return NextResponse.json(
       { error: "Too many requests" },
@@ -156,7 +156,7 @@ export async function PATCH(req: NextRequest) {
   const access = await requireAdmin(req);
   if (!access.ok) return access.response;
 
-  const limited = rateLimit(`channels-patch:${access.session.email}`, 40, 60_000);
+  const limited = rateLimit(`channels-patch:${access.session.id}`, 40, 60_000);
   if (!limited.ok) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
@@ -223,7 +223,7 @@ export async function DELETE(req: NextRequest) {
   const access = await requireAdmin(req);
   if (!access.ok) return access.response;
 
-  const limited = rateLimit(`channels-del:${access.session.email}`, 20, 60_000);
+  const limited = rateLimit(`channels-del:${access.session.id}`, 20, 60_000);
   if (!limited.ok) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }

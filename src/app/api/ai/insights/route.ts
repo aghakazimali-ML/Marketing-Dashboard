@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   const access = await requireUser(req);
   if (!access.ok) return access.response;
 
-  const limit = rateLimit(`ai-insights:${access.session.email}`, 10, 60 * 60 * 1000);
+  const limit = rateLimit(`ai-insights:${access.session.id}`, 10, 60 * 60 * 1000);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Insight limit reached. Try again later." },

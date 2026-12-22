@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import * as XLSX from "@e965/xlsx";
 import { zipSync } from "fflate";
+import { signedInCookie } from "./helpers";
 import { prisma } from "@/lib/db";
 import { LinkedInError, parseLinkedInZip } from "@/lib/linkedin/parse";
 import { importLinkedIn } from "@/lib/linkedin/store";
@@ -85,16 +86,13 @@ describe("one page on its own", () => {
   it("returns that page's numbers, trend and posts only", async () => {
     const { GET } = await import("@/app/api/channel-detail/[id]/route");
     const { NextRequest } = await import("next/server");
-    const { createSessionToken, hashPassword, SESSION_COOKIE } = await import("@/lib/auth/session");
     await prisma.auditLog.deleteMany();
-    await prisma.teamMember.deleteMany();
-    await prisma.dashboardOwner.deleteMany();
-    await prisma.dashboardOwner.create({ data: { id: 1, name: "O", email: "own@x.com", passwordHash: await hashPassword("correct-horse-battery") } });
+    await prisma.accessPassword.deleteMany();
     const parsed = parseLinkedInZip(zip({ ...OK, "Apac/y_content_1.xls": content(), "Apac/y_followers_1.xls": followers }));
     await importLinkedIn(parsed, { Gulf: "Gulf page", Apac: "Apac page" }, false);
     const gulf = await prisma.channel.findFirstOrThrow({ where: { name: "Gulf page" } });
-    const token = await createSessionToken("own@x.com", "ADMIN", undefined, { sessionVersion: 0 });
-    const call = (id: string) => GET(new NextRequest(`http://localhost/api/channel-detail/${id}?from=2026-12-01&to=2026-12-02`, { headers: { cookie: `${SESSION_COOKIE}=${token}` } }), { params: Promise.resolve({ id }) });
+    const cookie = await signedInCookie();
+    const call = (id: string) => GET(new NextRequest(`http://localhost/api/channel-detail/${id}?from=2026-12-01&to=2026-12-02`, { headers: { cookie } }), { params: Promise.resolve({ id }) });
     const res = await call(gulf.id);
     expect(res.status).toBe(200);
     const body = await res.json();
