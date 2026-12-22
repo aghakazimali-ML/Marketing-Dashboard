@@ -31,6 +31,18 @@ export type PdfReport = {
 };
 
 type Rgb = [number, number, number];
+
+/**
+ * The PDF's built-in font only draws Latin characters; Arabic, Chinese and similar scripts come out as garbage.
+ * Keep the Latin part of a text and, when nothing readable is left, say the text is in another language.
+ */
+export function pdfSafe(text: string | null | undefined, fallback = "(text in another language)"): string {
+  if (!text) return "";
+  const kept = text.replace(/[^\u0020-\u007E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/g, " ").replace(/\s+/g, " ").trim();
+  const hadOther = kept.length < text.replace(/\s+/g, " ").trim().length;
+  if (!hadOther) return kept;
+  return /[A-Za-z0-9]{3}/.test(kept) ? kept : fallback;
+}
 const INK: Rgb = [20, 40, 32];
 const MUTED: Rgb = [105, 120, 112];
 const LINE: Rgb = [222, 228, 224];
@@ -270,7 +282,7 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
   const ty = y + 67;
   card(doc, M, ty, W - 2 * M, H - ty - 9, "Pages", "Every page on its own for this period");
   table(doc, autoTable, M + 3, ty + 14, W - 2 * M - 6, ["Platform", "Page", "Followers", "New", "Impressions", "Engagement", "Eng. rate", "Clicks"],
-    rows.map((r) => [PLATFORM[r.platform]?.label ?? r.platform, r.name, compact(lifetime[r.channelId] ?? null), compact(r.newFollowers), compact(r.impressions), compact(r.engagement), pct(r.engagementRate), compact(r.clicks)]),
+    rows.map((r) => [PLATFORM[r.platform]?.label ?? r.platform, pdfSafe(r.name), compact(lifetime[r.channelId] ?? null), compact(r.newFollowers), compact(r.impressions), compact(r.engagement), pct(r.engagementRate), compact(r.clicks)]),
     GREEN, ["left", "left", "right", "right", "right", "right", "right", "right"], H - ty - 9 - 15);
   footer();
 
@@ -282,7 +294,7 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
     const aiPage = () => page(doc, false, brand, "AI insights", period, logo, ACC);
     aiPage();
     doc.setFont("helvetica", "normal"); doc.setFontSize(9);
-    const sumLines: string[] = doc.splitTextToSize(ai.summary, W - 2 * M - 10).slice(0, 5);
+    const sumLines: string[] = doc.splitTextToSize(pdfSafe(ai.summary), W - 2 * M - 10).slice(0, 5);
     const sumH = 14 + sumLines.length * 4.4;
     card(doc, M, 27, W - 2 * M, sumH, "Summary");
     setText(doc, INK); doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text(sumLines, M + 4, 27 + 13);
@@ -293,7 +305,7 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
       card(doc, M, cy, W - 2 * M, gh, "Growth ratios", "Last 30 days against the 30 days before");
       const sg = (v: number | null) => (v === null ? "–" : `${v >= 0 ? "+" : ""}${v.toFixed(Math.abs(v) >= 100 ? 0 : 1)}%`);
       table(doc, autoTable, M + 3, cy + 13, W - 2 * M - 6, ["Page", "Followers", "Follower growth", "Impressions (30d)", "Change", "Engagement (30d)", "Change"],
-        growth.map((g) => [`${PLATFORM[g.platform]?.label ?? g.platform} · ${g.name.replace(/^NETS International\s*/i, "")}`, compact(g.followersNow), sg(g.followerGrowthPct), compact(g.impressions30), sg(g.impressionsChangePct), compact(g.engagement30), sg(g.engagementChangePct)]),
+        growth.map((g) => [`${PLATFORM[g.platform]?.label ?? g.platform} · ${pdfSafe(g.name).replace(/^NETS International\s*/i, "")}`, compact(g.followersNow), sg(g.followerGrowthPct), compact(g.impressions30), sg(g.impressionsChangePct), compact(g.engagement30), sg(g.engagementChangePct)]),
         ACC, ["left", "right", "right", "right", "right", "right", "right"]);
       cy += gh + 3;
     }
@@ -301,8 +313,8 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
     const colW = (W - 2 * M - 3) / 2;
     const measure = (it: { observation: string; recommendation: string }) => {
       doc.setFont("helvetica", "normal"); doc.setFontSize(7.5);
-      const o: string[] = doc.splitTextToSize(it.observation, colW - 8);
-      const r: string[] = doc.splitTextToSize(`Recommendation: ${it.recommendation}`, colW - 8);
+      const o: string[] = doc.splitTextToSize(pdfSafe(it.observation), colW - 8);
+      const r: string[] = doc.splitTextToSize(`Recommendation: ${pdfSafe(it.recommendation)}`, colW - 8);
       return { o, r, h: 15 + (o.length + r.length) * 3.5 + 3 };
     };
     let rowY = cy;
@@ -316,7 +328,7 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
         const pr = PRI[it.priority] ?? PRI.low;
         setFill(doc, pr.color); doc.roundedRect(x + 4, rowY + 3.2, 2.4, 2.4, 1.2, 1.2, "F");
         setText(doc, pr.color); doc.setFont("helvetica", "bold"); doc.setFontSize(6.5); doc.text(pr.label.toUpperCase(), x + 8, rowY + 5.2);
-        setText(doc, INK); doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text(doc.splitTextToSize(it.title, colW - 8)[0], x + 4, rowY + 10.5);
+        setText(doc, INK); doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text(doc.splitTextToSize(pdfSafe(it.title), colW - 8)[0], x + 4, rowY + 10.5);
         doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); setText(doc, MUTED); doc.text(m.o, x + 4, rowY + 15);
         setText(doc, INK); doc.text(m.r, x + 4, rowY + 15 + m.o.length * 3.5 + 1);
       });
@@ -360,7 +372,7 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
     barList(
       doc, rx + 4, cy + 14, rw - 8, ch - 18,
       pr.length > 1
-        ? pr.map((r) => ({ label: r.name.replace(/^NETS International\s*/i, "") || r.name, value: r.impressions }))
+        ? pr.map((r) => ({ label: pdfSafe(r.name).replace(/^NETS International\s*/i, "") || pdfSafe(r.name), value: r.impressions }))
         : [
             { label: "Likes", value: pr[0].likes }, { label: "Comments", value: pr[0].comments }, { label: "Shares", value: pr[0].shares },
             { label: "Saves", value: pr[0].saves }, { label: "Clicks", value: pr[0].clicks },
@@ -372,7 +384,7 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
     const posts = report.postsByPlatform[p] ?? [];
     if (posts.length) {
       table(doc, autoTable, M + 3, py + 14, W - 2 * M - 6, ["Post", "Page", "Published", "Engagement", "Likes", "Comments", "Shares"],
-        posts.map((x) => [(x.title ?? "Untitled").replace(/\s+/g, " ").slice(0, 90), x.channelName.replace(/^NETS International\s*/i, ""), new Date(x.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), compact(x.engagement), compact(x.likes), compact(x.comments), compact(x.shares)]),
+        posts.map((x) => [pdfSafe(x.title ?? "Untitled").slice(0, 90), pdfSafe(x.channelName).replace(/^NETS International\s*/i, ""), new Date(x.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), compact(x.engagement), compact(x.likes), compact(x.comments), compact(x.shares)]),
         meta.color, ["left", "left", "left", "right", "right", "right", "right"], H - py - 9 - 15);
     } else {
       setText(doc, MUTED); doc.setFontSize(9); doc.text("No posts with engagement numbers in this period.", M + 5, py + 22);
@@ -391,10 +403,10 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
     const cy = yy + 1, hh = H - cy - 9;
     const half = (W - 2 * M - 3) / 2;
     card(doc, M, cy, half, hh, "Traffic sources", "Sessions by channel");
-    barList(doc, M + 4, cy + 16, half - 8, hh - 20, w.trafficSources.map((t) => ({ label: t.source, value: t.sessions })), [26, 143, 92]);
+    barList(doc, M + 4, cy + 16, half - 8, hh - 20, w.trafficSources.map((t) => ({ label: pdfSafe(t.source), value: t.sessions })), [26, 143, 92]);
     card(doc, M + half + 3, cy, half, hh, w.pagesAreViews ? "Top pages" : "Top landing pages", w.pagesAreViews ? "By views" : "By sessions");
     table(doc, autoTable, M + half + 6, cy + 14, half - 6, ["Page", w.pagesAreViews ? "Views" : "Sessions", "Bounce"],
-      w.topLandingPages.slice(0, 9).map((r) => [r.page.slice(0, 70), compact(r.sessions), pct(r.bounceRate)]), [26, 143, 92], ["left", "right", "right"], hh - 18);
+      w.topLandingPages.slice(0, 9).map((r) => [pdfSafe(r.page).slice(0, 70), compact(r.sessions), pct(r.bounceRate)]), [26, 143, 92], ["left", "right", "right"], hh - 18);
     footer();
   }
   return doc;
