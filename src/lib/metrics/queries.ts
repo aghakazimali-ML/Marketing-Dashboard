@@ -165,7 +165,7 @@ export async function getWebsiteMetrics(range: DateRange): Promise<WebsiteMetric
   const result: WebsiteMetrics = { ...agg, connected: channels > 0, trafficSources, topLandingPages };
 
   // Period-only reports (e.g. GA4 channel and page exports) fill what daily rows cannot.
-  if (!trafficSources.length || !topLandingPages.length || result.conversions === null || result.avgSessionDurationSec === null) {
+  if (!trafficSources.length || !topLandingPages.length || result.conversions === null || result.avgSessionDurationSec === null || result.bounceRate === null) {
     const stats = await periodStatsFor(range);
     if (stats) {
       const rows = (kind: string) => stats[kind] ?? [];
@@ -181,6 +181,7 @@ export async function getWebsiteMetrics(range: DateRange): Promise<WebsiteMetric
           .slice(0, 20);
         result.pagesAreViews = true;
       }
+      if (result.bounceRate === null && rows("BOUNCE_RATE").length) result.bounceRate = rows("BOUNCE_RATE")[0].value;
       if (result.conversions === null && rows("KEY_EVENTS_BY_CHANNEL").length) {
         result.conversions = sumNullable(rows("KEY_EVENTS_BY_CHANNEL").map((r) => r.value));
       }
