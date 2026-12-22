@@ -11,6 +11,7 @@ import {
 } from "date-fns";
 
 export type DatePreset =
+  | "all"
   | "last_7"
   | "last_30"
   | "last_month"
@@ -28,7 +29,11 @@ export type DateRange = {
   label: string;
 };
 
+/** First day with any imported data (Facebook, Instagram and YouTube start here; LinkedIn, Google Analytics and Search Console start later and simply show from their own first day). */
+export const DATA_START = new Date(2025, 6, 1);
+
 export const PRESET_OPTIONS: { value: DatePreset; label: string }[] = [
+  { value: "all", label: "All Data" },
   { value: "last_7", label: "Last 7 Days" },
   { value: "last_30", label: "Last 30 Days" },
   { value: "last_month", label: "Last Month" },
@@ -89,6 +94,11 @@ export function resolveDateRange(
       end = endOfDay(now);
       start = startOfDay(subMonths(now, 12));
       label = "Last 12 Months";
+      break;
+    case "all":
+      start = startOfDay(DATA_START);
+      end = endOfDay(now);
+      label = "All Data";
       break;
     case "ytd":
       start = startOfYear(now);
