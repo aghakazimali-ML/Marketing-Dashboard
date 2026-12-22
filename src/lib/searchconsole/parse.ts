@@ -115,21 +115,45 @@ export function parseExport(files: Map<string, string>, now = new Date()): Parse
   const chartText = files.get("chart.csv");
   if (!chartText) throw new ExportError("This zip has no Chart.csv. Upload the zip from Search Console's Performance report (Export, Download CSV).");
   const chart = table(chartText, "Chart.csv");
-  const ci = { date: col(chart.header, "date"), clicks: col(chart.header, "clicks"), impr: col(chart.header, "impressions"), pos: col(chart.header, "position") };
+  const rangeCol = col(chart.header, "date range");
+  const ci = { date: rangeCol >= 0 ? rangeCol : col(chart.header, "date"), clicks: col(chart.header, "clicks"), impr: col(chart.header, "impressions"), pos: col(chart.header, "position") };
   if (Object.values(ci).some((i) => i < 0)) {
     throw new ExportError("Chart.csv needs the columns Date, Clicks, Impressions and Position (English export, without date comparison).");
   }
 
   const seen = new Set<number>();
-  const days: DayRow[] = chart.rows.map((r, i) => {
-    const line = i + 2;
-    const date = parseDay(r[ci.date] ?? "", line);
-    if (seen.has(date.getTime())) throw new ExportError(`Chart.csv lists ${r[ci.date]} more than once.`);
+  const days: DayRow[] = [];
+  const check = (date: Date, raw: string, line: number) => {
+    if (seen.has(date.getTime())) throw new ExportError(`Chart.csv lists ${raw} more than once.`);
     seen.add(date.getTime());
-    if (date.getTime() > now.getTime() + 2 * DAY_MS) throw new ExportError(`Chart.csv, line ${line}: ${r[ci.date]} is in the future.`);
-    if (date.getUTCFullYear() < 2005) throw new ExportError(`Chart.csv, line ${line}: ${r[ci.date]} is too long ago.`);
-    return { date, clicks: int(r[ci.clicks] ?? "", "Chart.csv", line), impressions: int(r[ci.impr] ?? "", "Chart.csv", line), position: pos(r[ci.pos] ?? "", "Chart.csv", line) };
+    if (date.getTime() > now.getTime() + 2 * DAY_MS) throw new ExportError(`Chart.csv, line ${line}: ${raw} is in the future.`);
+    if (date.getUTCFullYear() < 2005) throw new ExportError(`Chart.csv, line ${line}: ${raw} is too long ago.`);
+  };
+  let spread = 0;
+  chart.rows.forEach((r, i) => {
+    const line = i + 2;
+    const raw = r[ci.date] ?? "";
+    const range = /^(\d{4}-\d{2}-\d{2})\s+-\s+(\d{4}-\d{2}-\d{2})$/.exec(raw.trim());
+    const clicks = int(r[ci.clicks] ?? "", "Chart.csv", line), impressions = int(r[ci.impr] ?? "", "Chart.csv", line), position = pos(r[ci.pos] ?? "", "Chart.csv", line);
+    if (!range) {
+      const date = parseDay(raw, line);
+      check(date, raw, line);
+      days.push({ date, clicks, impressions, position });
+      return;
+    }
+    // A long export is grouped by month: share each month's totals evenly over its days (whole numbers adding up exactly).
+    const from = parseDay(range[1], line), to = parseDay(range[2], line);
+    const n = Math.round((to.getTime() - from.getTime()) / DAY_MS) + 1;
+    if (n < 1 || n > 400) throw new ExportError(`Chart.csv, line ${line}: “${raw}” is not a usable date range.`);
+    const split = (v: number, k: number) => Math.floor(v / n) + (k < v - Math.floor(v / n) * n ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      const date = new Date(from.getTime() + k * DAY_MS);
+      check(date, range[1], line);
+      days.push({ date, clicks: split(clicks, k), impressions: split(impressions, k), position });
+    }
+    if (n > 1) spread++;
   });
+  if (spread) warnings.push(`Chart.csv is grouped by month (${spread} periods), so each month's clicks and impressions are shared evenly across its days. For a real daily line, export a shorter range (about 3 months or less) from Search Console.`);
   if (!days.length) throw new ExportError("Chart.csv has no rows.");
   if (days.length > MAX_DAYS) throw new ExportError("Chart.csv covers too many days.");
   days.sort((a, b) => a.date.getTime() - b.date.getTime());
