@@ -99,7 +99,7 @@ export function DateRangePicker() {
         </div>
       ) : null}
       <span className="self-center text-xs text-muted">
-        {format(range.start, "MMM d")} – {format(range.end, "MMM d, yyyy")}
+        {format(range.start, "MMM d, yyyy")} – {format(range.end, "MMM d, yyyy")}
       </span>
       {error ? (
         <p id="range-error" role="alert" className="basis-full text-xs text-down">

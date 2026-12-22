@@ -168,7 +168,12 @@ export async function getWebsiteMetrics(range: DateRange): Promise<WebsiteMetric
   if (!trafficSources.length || !topLandingPages.length || result.conversions === null || result.avgSessionDurationSec === null || result.bounceRate === null) {
     const stats = await periodStatsFor(range);
     if (stats) {
-      const rows = (kind: string) => stats[kind] ?? [];
+      // GA4 gives these tables only for whole periods. When the chosen dates are not the report's dates, scale the counts
+      // to the sessions the daily data shows for the range, so the shares stay those of the report.
+      const periodSessions = (stats["SESSIONS_BY_CHANNEL"] ?? []).reduce((x, r) => x + r.value, 0);
+      const factor = result.sessions && periodSessions ? result.sessions / periodSessions : 1;
+      const AVERAGES = new Set(["BOUNCE_RATE", "SESSION_ENGAGEMENT_SEC_BY_CHANNEL", "PAGE_ENGAGEMENT_SEC"]);
+      const rows = (kind: string) => (stats[kind] ?? []).map((r) => (AVERAGES.has(kind) || Math.abs(factor - 1) < 0.005 ? r : { key: r.key, value: Math.round(r.value * factor) }));
       // The channel report has sessions only. Approximate users per channel from new users by first-visit channel,
       // scaled so the channels add up to the site's total users.
       const newBy = new Map(rows("NEW_USERS_BY_CHANNEL").map((r) => [r.key, r.value]));
@@ -221,7 +226,7 @@ export async function getWebsiteMetrics(range: DateRange): Promise<WebsiteMetric
   return result;
 }
 
-/** Imported period report that best matches the range: similar length and mostly inside it. */
+/** Imported period report that overlaps the range the most (the shorter one on a tie). */
 async function periodStatsFor(range: DateRange): Promise<Record<string, { key: string; value: number }[]> | null> {
   const { startDay, endDay } = rangeDays(range);
   const periods = await prisma.websitePeriodStat.groupBy({
@@ -229,13 +234,12 @@ async function periodStatsFor(range: DateRange): Promise<Record<string, { key: s
     where: { kind: "SESSIONS_BY_CHANNEL", channel: { platform: "WEBSITE", isActive: true } },
   });
   const DAY = 86_400_000;
-  const rangeLen = (endDay.getTime() - startDay.getTime()) / DAY + 1;
   let best: (typeof periods)[number] | null = null, bestOverlap = 0;
   for (const p of periods) {
     const len = (p.periodEnd.getTime() - p.periodStart.getTime()) / DAY + 1;
     const overlap = (Math.min(endDay.getTime(), p.periodEnd.getTime()) - Math.max(startDay.getTime(), p.periodStart.getTime())) / DAY + 1;
-    if (len > rangeLen * 1.25 || overlap / rangeLen < 0.5) continue;
-    if (overlap > bestOverlap) { best = p; bestOverlap = overlap; }
+    if (overlap <= 0) continue;
+    if (overlap > bestOverlap || (overlap === bestOverlap && best && len < (best.periodEnd.getTime() - best.periodStart.getTime()) / DAY + 1)) { best = p; bestOverlap = overlap; }
   }
   if (!best) return null;
   const rows = await prisma.websitePeriodStat.findMany({

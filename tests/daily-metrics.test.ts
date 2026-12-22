@@ -125,9 +125,13 @@ describe("website period-report fallback", () => {
     expect(bounce["Quick"]!).toBeGreaterThan(50);
     expect(m.pagesAreViews).toBe(true);
 
-    // A year-long report must not be shown against a 30-day range.
+    // A year-long report still fills a shorter range (its shares scaled to the range's sessions), instead of leaving it empty.
     await prisma.websitePeriodStat.deleteMany();
     await prisma.websitePeriodStat.create({ data: { channelId: ch.id, kind: "SESSIONS_BY_CHANNEL", key: "Direct", value: 9999, periodStart: new Date(Date.UTC(2026, 0, 1)), periodEnd: new Date(Date.UTC(2026, 11, 21)) } });
+    expect((await getWebsiteMetrics(range)).trafficSources[0]?.source).toBe("Direct");
+    // A report that does not overlap the range at all is not shown.
+    await prisma.websitePeriodStat.deleteMany();
+    await prisma.websitePeriodStat.create({ data: { channelId: ch.id, kind: "SESSIONS_BY_CHANNEL", key: "Direct", value: 9999, periodStart: new Date(Date.UTC(2020, 0, 1)), periodEnd: new Date(Date.UTC(2020, 11, 21)) } });
     expect((await getWebsiteMetrics(range)).trafficSources).toEqual([]);
   });
 });
