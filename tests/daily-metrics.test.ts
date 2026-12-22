@@ -96,3 +96,30 @@ describe("daily storage (B1)", () => {
     expect(w.trafficSources).toEqual([{ source: "Organic Search", sessions: 200, users: 150 }]);
   });
 });
+
+describe("website period-report fallback", () => {
+  it("fills sources, pages, key events and duration from a period report that matches the range", async () => {
+    const ch = await prisma.channel.create({ data: { platform: "WEBSITE", name: "Site" } });
+    const periodStart = new Date(Date.UTC(2026, 8, 1));
+    const periodEnd = new Date(Date.UTC(2026, 8, 30));
+    const rows: [string, string, number][] = [
+      ["SESSIONS_BY_CHANNEL", "Direct", 100], ["SESSIONS_BY_CHANNEL", "Organic Search", 300],
+      ["SESSION_ENGAGEMENT_SEC_BY_CHANNEL", "Direct", 10], ["SESSION_ENGAGEMENT_SEC_BY_CHANNEL", "Organic Search", 30],
+      ["KEY_EVENTS_BY_CHANNEL", "Direct", 5], ["KEY_EVENTS_BY_CHANNEL", "Organic Search", 15],
+      ["VIEWS_BY_PAGE", "Home", 50],
+    ];
+    await prisma.websitePeriodStat.createMany({ data: rows.map(([kind, key, value]) => ({ channelId: ch.id, kind, key, value, periodStart, periodEnd })) });
+
+    const m = await getWebsiteMetrics(range);
+    expect(m.trafficSources[0]).toMatchObject({ source: "Organic Search", sessions: 300 });
+    expect(m.conversions).toBe(20);
+    expect(m.avgSessionDurationSec).toBe(25); // (10*100 + 30*300) / 400
+    expect(m.topLandingPages[0]).toMatchObject({ page: "Home", sessions: 50 });
+    expect(m.pagesAreViews).toBe(true);
+
+    // A year-long report must not be shown against a 30-day range.
+    await prisma.websitePeriodStat.deleteMany();
+    await prisma.websitePeriodStat.create({ data: { channelId: ch.id, kind: "SESSIONS_BY_CHANNEL", key: "Direct", value: 9999, periodStart: new Date(Date.UTC(2026, 0, 1)), periodEnd: new Date(Date.UTC(2026, 11, 21)) } });
+    expect((await getWebsiteMetrics(range)).trafficSources).toEqual([]);
+  });
+});

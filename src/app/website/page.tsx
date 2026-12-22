@@ -51,8 +51,8 @@ function WebsiteContent() {
     { key: "sessions", header: "Sessions", align: "right", sortable: true, sortValue: (r) => r.sessions, render: (r) => formatMetric(r.sessions) },
   ];
   const pageCols: Column<WebsiteMetrics["topLandingPages"][number]>[] = [
-    { key: "page", header: "Landing page", render: (r) => <span className="font-mono text-xs">{r.page}</span> },
-    { key: "sessions", header: "Sessions", align: "right", sortable: true, sortValue: (r) => r.sessions, render: (r) => formatMetric(r.sessions) },
+    { key: "page", header: w.pagesAreViews ? "Page" : "Landing page", render: (r) => <span className="font-mono text-xs">{r.page}</span> },
+    { key: "sessions", header: w.pagesAreViews ? "Views" : "Sessions", align: "right", sortable: true, sortValue: (r) => r.sessions, render: (r) => formatMetric(r.sessions) },
     { key: "bounce", header: "Bounce rate", align: "right", sortable: true, sortValue: (r) => r.bounceRate, render: (r) => formatMetric(r.bounceRate, "percent") },
   ];
 
@@ -63,7 +63,7 @@ function WebsiteContent() {
         <MetricCard index={1} label="Sessions" value={w.sessions} compact delta={d("sessions")} reason={reason} info="Source: GA4 sessions." />
         <MetricCard index={2} label="New Users" value={w.newUsers} compact delta={d("newUsers")} reason={reason} info="Source: GA4 newUsers." />
         <MetricCard index={3} label="Bounce Rate" value={w.bounceRate} format="percent" delta={d("bounceRate")} reason={reason} info="Source: GA4 bounceRate. Weighted by sessions across days." />
-        <MetricCard index={4} label="Avg Session Duration" value={w.avgSessionDurationSec} format="duration" delta={d("avgSessionDurationSec")} reason={reason} info="Source: GA4 averageSessionDuration. Weighted by sessions." />
+        <MetricCard index={4} label="Avg Session Duration" value={w.avgSessionDurationSec} format="duration" delta={d("avgSessionDurationSec")} reason={reason} info="Source: GA4 averageSessionDuration. Weighted by sessions. With period-only reports this is the average engagement time per session." />
         <MetricCard index={5} label="Key Events" value={w.conversions} delta={d("conversions")} reason={reason} info="Source: GA4 keyEvents (formerly “conversions”)." />
       </section>
 
@@ -80,7 +80,7 @@ function WebsiteContent() {
             <EmptyState title="No traffic source data" body="Run a fetch for your GA4 property to load sources for this period." />
           )}
         </SectionCard>
-        <SectionCard title="Top landing pages" subtitle="Entry points and bounce rate">
+        <SectionCard title={w.pagesAreViews ? "Top pages" : "Top landing pages"} subtitle={w.pagesAreViews ? "Most viewed pages in this period" : "Entry points and bounce rate"}>
           {w.topLandingPages.length ? (
             <DataTable columns={pageCols} rows={w.topLandingPages} rowKey={(r) => r.page} caption="Top landing pages" />
           ) : (

@@ -100,6 +100,8 @@ export type WebsiteMetrics = {
   connected: boolean;
   trafficSources: { source: string; users: number | null; sessions: number | null }[];
   topLandingPages: { page: string; sessions: number | null; bounceRate: number | null }[];
+  /** True when topLandingPages comes from a page-views report, so "sessions" there are page views. */
+  pagesAreViews?: boolean;
 };
 
 export async function getWebsiteMetrics(range: DateRange): Promise<WebsiteMetrics> {
@@ -149,21 +151,77 @@ export async function getWebsiteMetrics(range: DateRange): Promise<WebsiteMetric
     }
   }
 
-  return {
-    ...agg,
-    connected: channels > 0,
-    trafficSources: [...sources.entries()]
-      .map(([source, v]) => ({ source, ...v }))
-      .sort((a, b) => (b.sessions ?? 0) - (a.sessions ?? 0)),
-    topLandingPages: [...pages.entries()]
-      .map(([page, v]) => ({
-        page,
-        sessions: v.sessions,
-        bounceRate: v.bounceWeight > 0 ? round(v.bounceWeighted / v.bounceWeight) : null,
-      }))
-      .sort((a, b) => (b.sessions ?? 0) - (a.sessions ?? 0))
-      .slice(0, 20),
-  };
+  const trafficSources = [...sources.entries()]
+    .map(([source, v]) => ({ source, ...v }))
+    .sort((a, b) => (b.sessions ?? 0) - (a.sessions ?? 0));
+  const topLandingPages = [...pages.entries()]
+    .map(([page, v]) => ({
+      page,
+      sessions: v.sessions,
+      bounceRate: v.bounceWeight > 0 ? round(v.bounceWeighted / v.bounceWeight) : null,
+    }))
+    .sort((a, b) => (b.sessions ?? 0) - (a.sessions ?? 0))
+    .slice(0, 20);
+  const result: WebsiteMetrics = { ...agg, connected: channels > 0, trafficSources, topLandingPages };
+
+  // Period-only reports (e.g. GA4 channel and page exports) fill what daily rows cannot.
+  if (!trafficSources.length || !topLandingPages.length || result.conversions === null || result.avgSessionDurationSec === null) {
+    const stats = await periodStatsFor(range);
+    if (stats) {
+      const rows = (kind: string) => stats[kind] ?? [];
+      if (!trafficSources.length) {
+        result.trafficSources = rows("SESSIONS_BY_CHANNEL")
+          .map((r) => ({ source: r.key, users: null, sessions: r.value }))
+          .sort((a, b) => (b.sessions ?? 0) - (a.sessions ?? 0));
+      }
+      if (!topLandingPages.length && rows("VIEWS_BY_PAGE").length) {
+        result.topLandingPages = rows("VIEWS_BY_PAGE")
+          .map((r) => ({ page: r.key, sessions: r.value, bounceRate: null }))
+          .sort((a, b) => (b.sessions ?? 0) - (a.sessions ?? 0))
+          .slice(0, 20);
+        result.pagesAreViews = true;
+      }
+      if (result.conversions === null && rows("KEY_EVENTS_BY_CHANNEL").length) {
+        result.conversions = sumNullable(rows("KEY_EVENTS_BY_CHANNEL").map((r) => r.value));
+      }
+      if (result.avgSessionDurationSec === null) {
+        const sess = new Map(rows("SESSIONS_BY_CHANNEL").map((r) => [r.key, r.value]));
+        let w = 0, t = 0;
+        for (const r of rows("SESSION_ENGAGEMENT_SEC_BY_CHANNEL")) {
+          const n = sess.get(r.key);
+          if (n) { w += n; t += r.value * n; }
+        }
+        if (w > 0) result.avgSessionDurationSec = round(t / w, 1);
+      }
+    }
+  }
+  return result;
+}
+
+/** Imported period report that best matches the range: similar length and mostly inside it. */
+async function periodStatsFor(range: DateRange): Promise<Record<string, { key: string; value: number }[]> | null> {
+  const { startDay, endDay } = rangeDays(range);
+  const periods = await prisma.websitePeriodStat.groupBy({
+    by: ["channelId", "periodStart", "periodEnd"],
+    where: { kind: "SESSIONS_BY_CHANNEL", channel: { platform: "WEBSITE", isActive: true } },
+  });
+  const DAY = 86_400_000;
+  const rangeLen = (endDay.getTime() - startDay.getTime()) / DAY + 1;
+  let best: (typeof periods)[number] | null = null, bestOverlap = 0;
+  for (const p of periods) {
+    const len = (p.periodEnd.getTime() - p.periodStart.getTime()) / DAY + 1;
+    const overlap = (Math.min(endDay.getTime(), p.periodEnd.getTime()) - Math.max(startDay.getTime(), p.periodStart.getTime())) / DAY + 1;
+    if (len > rangeLen * 1.25 || overlap / rangeLen < 0.5) continue;
+    if (overlap > bestOverlap) { best = p; bestOverlap = overlap; }
+  }
+  if (!best) return null;
+  const rows = await prisma.websitePeriodStat.findMany({
+    where: { channelId: best.channelId, periodStart: best.periodStart, periodEnd: best.periodEnd },
+    select: { kind: true, key: true, value: true },
+  });
+  const out: Record<string, { key: string; value: number }[]> = {};
+  for (const r of rows) (out[r.kind] ??= []).push({ key: r.key, value: r.value });
+  return out;
 }
 
 export type PostRow = {
