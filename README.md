@@ -4,7 +4,7 @@ A private, white-label analytics dashboard for **NETS International**: LinkedIn,
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Recharts · **PostgreSQL** (Prisma 7 + `pg`) · Zod · Resend.
 **Deployment model:** a single installation with its own PostgreSQL database, run by NETS International.
-**Branding:** the product name is `NETS International` (`src/lib/brand.ts`) and the logo is `public/nets-logo.png` (it has a white wordmark, so it is shown on dark-green tiles). The browser icon is `src/app/icon.png`.
+**Branding:** the product name is `NETS International` (`src/lib/brand.ts`) and the logo is `public/nets-logo-animated.webp` on screen, with `public/nets-logo.png` as the still version for PDF reports and reduced motion (it has a white wordmark, so it is shown on dark-green tiles). The browser icon is `src/app/icon.png`.
 
 ## Privacy page
 
