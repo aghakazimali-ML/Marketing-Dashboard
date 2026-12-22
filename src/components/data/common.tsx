@@ -66,7 +66,7 @@ export function TextField({ label, value, onChange, type = "text", placeholder, 
 export function NumberGrid({ fields, values, onChange }: { fields: FieldDef[]; values: Record<string, string>; onChange: (key: string, v: string) => void }) {
   const base = useId();
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
       {fields.map((f) => (
         <div key={f.key}>
           <label htmlFor={`${base}-${f.key}`} className={labelClass}>{f.label}</label>

@@ -116,7 +116,7 @@ function Content() {
         <EmptyState title="No data in this date range" body={`Search Console data is stored from ${data.coverage.first} to ${data.coverage.last}. Choose a range inside it with the date picker above.`} />
       ) : (
         <>
-          <section aria-label="Search key metrics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <section aria-label="Search key metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <MetricCard featured index={0} label="Clicks" value={t.clicks} compact delta={d("clicks")} info={`Times people clicked through to your site from Google Search. Change is vs ${compareLabel}.`} />
             <MetricCard index={1} label="Impressions" value={t.impressions} compact delta={d("impressions")} info="Times your pages appeared in search results." />
             <MetricCard index={2} label="Average CTR" value={t.ctr} format="percent" delta={d("ctr")} info="Clicks divided by impressions." />

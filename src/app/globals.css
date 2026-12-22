@@ -218,6 +218,9 @@
   box-sizing: border-box;
 }
 
+html {
+  background: var(--background);
+}
 body {
   background: var(--background);
   color: var(--foreground);
@@ -412,4 +415,17 @@ h3,
 .overflow-x-auto,
 .overflow-auto {
   position: relative;
+}
+
+/* Phones: wide tables turn into one small card per row (needs data-label on each cell). */
+@media (max-width: 639px) {
+  .stack-table { min-width: 0 !important; width: 100%; }
+  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; }
+  .stack-table tr { padding: 0.5rem 0.25rem; }
+  .stack-table td { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.25rem 0.5rem !important; text-align: right; white-space: normal !important; max-width: none !important; }
+  .stack-table td::before { content: attr(data-label); flex-shrink: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--muted); text-align: left; }
+  .stack-table td[data-label=""]::before { display: none; }
+  .stack-table td:first-child { justify-content: flex-start; text-align: left; font-weight: 600; }
+  .stack-table td:first-child::before { display: none; }
 }

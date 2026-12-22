@@ -46,7 +46,7 @@ export function AuditLog() {
         <EmptyState title="No events yet" />
       ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
+          <table className="stack-table min-w-full text-sm">
             <caption className="sr-only">Audit log</caption>
             <thead className="table-head text-left">
               <tr>
@@ -58,14 +58,14 @@ export function AuditLog() {
             <tbody>
               {entries.map((e) => (
                 <tr key={e.id} className="border-t border-line/80 align-top">
-                  <td className="px-3 py-2 whitespace-nowrap text-muted">{format(new Date(e.createdAt), "MMM d, HH:mm:ss")}</td>
-                  <td className="px-3 py-2">{e.actor ?? "—"}{e.role ? <span className="ml-1 text-xs text-muted">({e.role.toLowerCase()})</span> : null}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{e.action}</td>
-                  <td className="max-w-[16rem] truncate px-3 py-2 text-muted" title={e.target ?? undefined}>{e.target ?? "—"}</td>
-                  <td className="px-3 py-2">
+                  <td data-label="When" className="px-3 py-2 whitespace-nowrap text-muted">{format(new Date(e.createdAt), "MMM d, HH:mm:ss")}</td>
+                  <td data-label="Who" className="px-3 py-2">{e.actor ?? "—"}{e.role ? <span className="ml-1 text-xs text-muted">({e.role.toLowerCase()})</span> : null}</td>
+                  <td data-label="Action" className="px-3 py-2 font-mono text-xs">{e.action}</td>
+                  <td data-label="Target" className="max-w-[16rem] truncate px-3 py-2 text-muted" title={e.target ?? undefined}>{e.target ?? "—"}</td>
+                  <td data-label="Result" className="px-3 py-2">
                     {e.success ? <span className="inline-flex items-center gap-1 text-up"><CheckCircle2 size={13} aria-hidden="true" /> OK</span> : <span className="inline-flex items-center gap-1 text-down"><XCircle size={13} aria-hidden="true" /> Failed</span>}
                   </td>
-                  <td className="px-3 py-2 font-mono text-xs text-muted">{e.ip ?? "—"}</td>
+                  <td data-label="IP" className="px-3 py-2 font-mono text-xs text-muted">{e.ip ?? "—"}</td>
                 </tr>
               ))}
             </tbody>

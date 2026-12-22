@@ -63,7 +63,7 @@ function WebsiteContent() {
           Website data is stored from {data.shownRange.from} to {data.shownRange.to}, so that is the period shown below.
         </p>
       ) : null}
-      <section aria-label="Website key metrics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Website key metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <MetricCard featured index={0} label="Users" value={w.users} compact delta={d("users")} reason={reason} info="Source: GA4 activeUsers, summed over days (a person visiting on several days counts once per day)." />
         <MetricCard index={1} label="Sessions" value={w.sessions} compact delta={d("sessions")} reason={reason} info="Source: GA4 sessions." />
         <MetricCard index={2} label="New Users" value={w.newUsers} compact delta={d("newUsers")} reason={reason} info="Source: GA4 newUsers." />

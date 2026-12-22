@@ -310,7 +310,7 @@ function AutoInsights() {
       </SectionCard>
       <SectionCard title="Growth ratio" subtitle="Follower growth over the selected period, and the last 30 days compared with the 30 days before">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="stack-table w-full min-w-[640px] text-sm">
             <thead>
               <tr className="text-left text-[11px] font-semibold text-muted uppercase">
                 <th className="py-2 pr-3">Channel</th>
@@ -324,12 +324,12 @@ function AutoInsights() {
             <tbody>
               {data.growth.map((g) => (
                 <tr key={g.id} className="border-t border-line">
-                  <td className="py-2 pr-3 text-ink">{g.name}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{num(g.followersNow)}</td>
-                  <td className={`py-2 pr-3 text-right tabular-nums ${tone(g.followerGrowthPct)}`}>{pct(g.followerGrowthPct)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{num(g.newFollowers30)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{num(g.impressions30)}</td>
-                  <td className={`py-2 text-right tabular-nums ${tone(g.impressionsChangePct)}`}>{pct(g.impressionsChangePct)}</td>
+                  <td data-label="Channel" className="py-2 pr-3 text-ink">{g.name}</td>
+                  <td data-label="Followers" className="py-2 pr-3 text-right tabular-nums">{num(g.followersNow)}</td>
+                  <td data-label="Growth" className={`py-2 pr-3 text-right tabular-nums ${tone(g.followerGrowthPct)}`}>{pct(g.followerGrowthPct)}</td>
+                  <td data-label="New (30d)" className="py-2 pr-3 text-right tabular-nums">{num(g.newFollowers30)}</td>
+                  <td data-label="Views (30d)" className="py-2 pr-3 text-right tabular-nums">{num(g.impressions30)}</td>
+                  <td data-label="vs prior 30d" className={`py-2 text-right tabular-nums ${tone(g.impressionsChangePct)}`}>{pct(g.impressionsChangePct)}</td>
                 </tr>
               ))}
             </tbody>
