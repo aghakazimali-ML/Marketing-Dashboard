@@ -1,10 +1,13 @@
 import { Platform } from "@/generated/prisma/client";
+import { prisma } from "@/lib/db";
 import {
   getChannelMetricsForRange,
   getPostsForRange,
+  getSeries,
   getWebsiteMetrics,
   leaderBy,
   rankBy,
+  type SeriesGrain,
 } from "@/lib/metrics/queries";
 import { formatNumber, type DateRange } from "@/lib/metrics/periods";
 import { totalFor } from "@/lib/metrics/totals";
@@ -18,6 +21,21 @@ export async function buildReport(range: DateRange, opts: { includePosts: boolea
     getWebsiteMetrics(range),
     opts.includePosts ? getPostsForRange(range) : Promise.resolve([]),
   ]);
+
+  // Series for the PDF charts: weekly buckets for long ranges so a chart stays readable.
+  const days = Math.round((range.end.getTime() - range.start.getTime()) / 86_400_000) + 1;
+  const grain: SeriesGrain = days > 120 ? "week" : "day";
+  const seriesList = await Promise.all([getSeries(SOCIAL_PLATFORMS, range, grain), ...SOCIAL_PLATFORMS.map((p) => getSeries(p, range, grain))]);
+  const series = { ALL: seriesList[0], ...Object.fromEntries(SOCIAL_PLATFORMS.map((p, i) => [p, seriesList[i + 1]])) };
+  const postsByPlatform = Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p, rankBy(posts.filter((x) => x.platform === p), (x) => x.engagement).slice(0, 5)]));
+  // Followers are a lifetime figure: the latest count of every page, whatever dates are chosen.
+  const latest = await prisma.channelDailyMetric.findMany({
+    where: { followers: { not: null }, channel: { platform: { in: SOCIAL_PLATFORMS }, isActive: true } },
+    orderBy: { date: "desc" },
+    distinct: ["channelId"],
+    select: { channelId: true, followers: true },
+  });
+  const lifetimeFollowers: Record<string, number> = Object.fromEntries(latest.map((r) => [r.channelId, r.followers ?? 0]));
 
   const linkedin = rows.filter((r) => r.platform === Platform.LINKEDIN);
   const topPosts = rankBy(posts, (p) => p.engagement).slice(0, 10);
@@ -65,6 +83,10 @@ export async function buildReport(range: DateRange, opts: { includePosts: boolea
     totals,
     executiveSummary,
     kpi,
+    series,
+    grain,
+    postsByPlatform,
+    lifetimeFollowers,
     kpiPlatforms: Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, v.platforms])),
   };
 }
