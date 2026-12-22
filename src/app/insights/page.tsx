@@ -15,6 +15,13 @@ type Insight = {
   recommendation: string;
   priority: "high" | "medium" | "low";
 };
+type GrowthRow = {
+  id: string; name: string; platform: string;
+  followersNow: number | null; followersStart: number | null; followerGrowthPct: number | null;
+  impressions30: number | null; impressionsChangePct: number | null;
+  newFollowers30: number | null;
+};
+type AutoResult = { summary: string; growth: GrowthRow[]; insights: Insight[]; period: string };
 type InsightResult = {
   summary: string;
   insights: Insight[];
@@ -123,6 +130,7 @@ function InsightsContent() {
 
   return (
     <div className="space-y-6">
+      <AutoInsights />
       {user?.role === "ADMIN" ? (
         <SectionCard
           title="AI provider"
@@ -243,6 +251,92 @@ function InsightsContent() {
           </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+const pct = (n: number | null) => (n === null ? "–" : `${n >= 0 ? "+" : ""}${n.toFixed(Math.abs(n) >= 100 ? 0 : 1)}%`);
+const tone = (n: number | null) => (n === null ? "text-muted" : n >= 0 ? "text-up" : "text-down");
+const num = (n: number | null) => (n === null ? "–" : Math.round(n).toLocaleString("en-US"));
+
+function InsightCards({ items }: { items: Insight[] }) {
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      {items.map((insight, index) => (
+        <article key={`${insight.title}-${index}`} className="rounded-2xl border border-line bg-card p-4">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="font-display text-lg text-navy-900">{insight.title}</h2>
+            <span className={`shrink-0 rounded px-2 py-1 text-[10px] font-semibold uppercase ${insight.priority === "high" ? "bg-down/10 text-down" : insight.priority === "medium" ? "bg-teal-500/10 text-teal-700" : "bg-sand-100 text-muted"}`}>
+              {insight.priority} priority
+            </span>
+          </div>
+          <p className="mt-3 text-sm leading-relaxed text-muted">{insight.observation}</p>
+          <p className="mt-3 border-t border-line pt-3 text-sm leading-relaxed text-ink">
+            <span className="font-semibold">Recommended action: </span>{insight.recommendation}
+          </p>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+/** Insights and growth ratios worked out from the stored data. No API key needed. */
+function AutoInsights() {
+  const { range } = useDateRange();
+  const [data, setData] = useState<AutoResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const query = new URLSearchParams({
+      preset: range.preset,
+      from: format(range.start, "yyyy-MM-dd"),
+      to: format(range.end, "yyyy-MM-dd"),
+    });
+    let live = true;
+    fetch(`/api/insights/auto?${query}`)
+      .then(async (r) => {
+        const body = await r.json();
+        if (!r.ok) throw new Error(body.error || "Unable to build insights.");
+        if (live) { setData(body); setError(null); }
+      })
+      .catch((err: unknown) => live && setError(err instanceof Error ? err.message : "Unable to build insights."));
+    return () => { live = false; };
+  }, [range.preset, range.start, range.end]);
+
+  if (error) return <p role="alert" className="text-sm text-down">{error}</p>;
+  if (!data) return <p className="text-sm text-muted">Working out insights from your data…</p>;
+  return (
+    <div className="space-y-4">
+      <SectionCard title="Summary" subtitle={`${data.period} · worked out from your imported data`}>
+        <p className="text-sm leading-relaxed text-ink">{data.summary}</p>
+      </SectionCard>
+      <SectionCard title="Growth ratio" subtitle="Follower growth over the selected period, and the last 30 days compared with the 30 days before">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead>
+              <tr className="text-left text-[11px] font-semibold text-muted uppercase">
+                <th className="py-2 pr-3">Channel</th>
+                <th className="py-2 pr-3 text-right">Followers</th>
+                <th className="py-2 pr-3 text-right">Growth</th>
+                <th className="py-2 pr-3 text-right">New (30d)</th>
+                <th className="py-2 pr-3 text-right">Views (30d)</th>
+                <th className="py-2 text-right">vs prior 30d</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.growth.map((g) => (
+                <tr key={g.id} className="border-t border-line">
+                  <td className="py-2 pr-3 text-ink">{g.name}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{num(g.followersNow)}</td>
+                  <td className={`py-2 pr-3 text-right tabular-nums ${tone(g.followerGrowthPct)}`}>{pct(g.followerGrowthPct)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{num(g.newFollowers30)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{num(g.impressions30)}</td>
+                  <td className={`py-2 text-right tabular-nums ${tone(g.impressionsChangePct)}`}>{pct(g.impressionsChangePct)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </SectionCard>
+      {data.insights.length ? <InsightCards items={data.insights} /> : null}
     </div>
   );
 }
