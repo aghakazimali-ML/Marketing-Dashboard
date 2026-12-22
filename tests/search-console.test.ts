@@ -125,6 +125,9 @@ describe("API", () => {
     const body = await read.json();
     expect(body.totals).toMatchObject({ clicks: 30, impressions: 500 });
     expect(body.coverage).toMatchObject({ first: "2026-01-01", last: "2026-01-03", days: 3 });
+    // A range that starts before and ends after the stored days is trimmed to them: no "stored for 3 of 400 days" warning.
+    const wide = await (await getSummary(new NextRequest("http://localhost/api/search-console?preset=custom&from=2025-07-01&to=2026-12-22", { headers: { cookie: analyst } }))).json();
+    expect(wide).toMatchObject({ haveDays: 3, needDays: 3, range: { from: "2026-01-01", to: "2026-01-03" } });
 
     const rep = await (await getReports(new NextRequest("http://localhost/api/search-console/reports?dimension=PAGE", { headers: { cookie: admin } }))).json();
     expect(rep.rows[0].key).toBe("https://x.test/");
