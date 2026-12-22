@@ -106,7 +106,9 @@ describe("website period-report fallback", () => {
       ["SESSIONS_BY_CHANNEL", "Direct", 100], ["SESSIONS_BY_CHANNEL", "Organic Search", 300],
       ["SESSION_ENGAGEMENT_SEC_BY_CHANNEL", "Direct", 10], ["SESSION_ENGAGEMENT_SEC_BY_CHANNEL", "Organic Search", 30],
       ["KEY_EVENTS_BY_CHANNEL", "Direct", 5], ["KEY_EVENTS_BY_CHANNEL", "Organic Search", 15],
-      ["VIEWS_BY_PAGE", "Home", 50],
+      ["VIEWS_BY_PAGE", "Home", 50], ["VIEWS_BY_PAGE", "Long read", 50], ["VIEWS_BY_PAGE", "Quick", 50],
+      ["PAGE_ENGAGEMENT_SEC", "Home", 20], ["PAGE_ENGAGEMENT_SEC", "Long read", 40], ["PAGE_ENGAGEMENT_SEC", "Quick", 0],
+      ["BOUNCE_RATE", "overall", 50],
     ];
     await prisma.websitePeriodStat.createMany({ data: rows.map(([kind, key, value]) => ({ channelId: ch.id, kind, key, value, periodStart, periodEnd })) });
 
@@ -114,7 +116,11 @@ describe("website period-report fallback", () => {
     expect(m.trafficSources[0]).toMatchObject({ source: "Organic Search", sessions: 300 });
     expect(m.conversions).toBe(20);
     expect(m.avgSessionDurationSec).toBe(25); // (10*100 + 30*300) / 400
-    expect(m.topLandingPages[0]).toMatchObject({ page: "Home", sessions: 50 });
+    expect(m.topLandingPages).toHaveLength(3);
+    const bounce = Object.fromEntries(m.topLandingPages.map((p) => [p.page, p.bounceRate]));
+    expect(bounce["Home"]).toBe(50); // average time on page: the overall rate
+    expect(bounce["Long read"]!).toBeLessThan(50);
+    expect(bounce["Quick"]!).toBeGreaterThan(50);
     expect(m.pagesAreViews).toBe(true);
 
     // A year-long report must not be shown against a 30-day range.

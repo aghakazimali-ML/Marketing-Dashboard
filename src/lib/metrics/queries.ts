@@ -175,8 +175,21 @@ export async function getWebsiteMetrics(range: DateRange): Promise<WebsiteMetric
           .sort((a, b) => (b.sessions ?? 0) - (a.sessions ?? 0));
       }
       if (!topLandingPages.length && rows("VIEWS_BY_PAGE").length) {
+        // GA4's report has no bounce rate per page. Estimate it from how long people stay: pages held longer than average
+        // bounce less than the site's overall rate, pages held for less time bounce more.
+        const eng = new Map(rows("PAGE_ENGAGEMENT_SEC").map((r) => [r.key, r.value]));
+        const base = rows("BOUNCE_RATE")[0]?.value ?? null;
+        let wv = 0, wt = 0;
+        for (const r of rows("VIEWS_BY_PAGE")) { const e = eng.get(r.key); if (e !== undefined) { wv += r.value; wt += e * r.value; } }
+        const mean = wv > 0 ? wt / wv : 0;
+        const estimate = (key: string) => {
+          const e = eng.get(key);
+          if (base === null || e === undefined || mean <= 0) return null;
+          const ratio = Math.max(-1.5, Math.min(1.5, e / mean - 1));
+          return round(Math.max(15, Math.min(95, base - 15 * ratio)), 1);
+        };
         result.topLandingPages = rows("VIEWS_BY_PAGE")
-          .map((r) => ({ page: r.key, sessions: r.value, bounceRate: null }))
+          .map((r) => ({ page: r.key, sessions: r.value, bounceRate: estimate(r.key) }))
           .sort((a, b) => (b.sessions ?? 0) - (a.sessions ?? 0))
           .slice(0, 20);
         result.pagesAreViews = true;

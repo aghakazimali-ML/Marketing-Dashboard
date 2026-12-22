@@ -53,7 +53,7 @@ function WebsiteContent() {
   const pageCols: Column<WebsiteMetrics["topLandingPages"][number]>[] = [
     { key: "page", header: w.pagesAreViews ? "Page" : "Landing page", render: (r) => <span className="font-mono text-xs">{r.page}</span> },
     { key: "sessions", header: w.pagesAreViews ? "Views" : "Sessions", align: "right", sortable: true, sortValue: (r) => r.sessions, render: (r) => formatMetric(r.sessions) },
-    { key: "bounce", header: "Bounce rate", align: "right", sortable: true, sortValue: (r) => r.bounceRate, render: (r) => formatMetric(r.bounceRate, "percent") },
+    { key: "bounce", header: w.pagesAreViews ? "Bounce rate (est.)" : "Bounce rate", align: "right", sortable: true, sortValue: (r) => r.bounceRate, render: (r) => formatMetric(r.bounceRate, "percent") },
   ];
 
   return (
