@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   const sp = Object.fromEntries(req.nextUrl.searchParams);
   const { range } = await resolveRequestRange(sp);
   const format = sp.format || "json";
-  const { rows, website, topPosts, executiveSummary, kpi, kpiPlatforms } = await buildReport(range, {
+  const { rows, website, topPosts, executiveSummary, kpi, kpiPlatforms, series, grain, postsByPlatform, lifetimeFollowers } = await buildReport(range, {
     includePosts: true,
   });
 
@@ -55,5 +55,9 @@ export async function GET(req: NextRequest) {
     allPagesComparison: rows,
     topPosts,
     website,
+    series,
+    grain,
+    postsByPlatform,
+    lifetimeFollowers,
   });
 }

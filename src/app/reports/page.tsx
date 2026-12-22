@@ -106,35 +106,9 @@ function ReportsContent() {
   const pdf = () =>
     run("pdf", async () => {
       const report = await apiRequest<Report>(`/api/reports?${query}&purpose=export`);
-      const { jsPDF } = await import("jspdf");
-      const autoTable = (await import("jspdf-autotable")).default;
-      const doc = new jsPDF();
-      doc.setFontSize(16);
-      doc.text(`${brand} Report`, 14, 18);
-      doc.setFontSize(10);
-      doc.text(`Period: ${report.meta.period}`, 14, 26);
-      doc.text(`Generated: ${format(new Date(report.meta.generatedAt), "PPpp")}`, 14, 32);
-      const summaryLines = doc.splitTextToSize(report.executiveSummary, 180);
-      doc.text(summaryLines, 14, 42);
-      const k = report.kpi;
-      autoTable(doc, {
-        startY: 42 + summaryLines.length * 5 + 6,
-        head: [["Metric", "Value"]],
-        body: [
-          ["Followers", formatMetric(k.followers)],
-          ["Impressions", formatMetric(k.impressions)],
-          ["Engagement", formatMetric(k.engagement)],
-          ["Clicks", formatMetric(k.clicks)],
-          ["Website Users", formatMetric(k.websiteUsers)],
-          ["Key Events", formatMetric(k.conversions)],
-        ],
-      });
-      const y = doc.lastAutoTable?.finalY ?? 100;
-      autoTable(doc, {
-        startY: y + 8,
-        head: [["Platform", "Page", "Followers", "ER%", "Growth%"]],
-        body: report.allPagesComparison.map((r) => [r.platform, r.name, formatMetric(r.followers), formatMetric(r.engagementRate), formatMetric(r.growthPct)]),
-      });
+      const { buildSnapshotPdf } = await import("@/lib/reports/pdf");
+      const logo = await fetch("/nets-logo.png").then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? new Promise<string | null>((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = () => res(null); fr.readAsDataURL(b); }) : null)).catch(() => null);
+      const doc = await buildSnapshotPdf(report as never, brand, logo);
       doc.save(`marketing-report-${stamp}.pdf`);
     });
 
