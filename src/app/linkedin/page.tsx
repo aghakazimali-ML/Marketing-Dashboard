@@ -15,7 +15,7 @@ import { FORMULAS } from "@/lib/metrics/catalog";
 import { leaderBy } from "@/lib/metrics/rank";
 import type { ComparedRow } from "@/lib/metrics/queries";
 
-type LinkedInData = { rows: ComparedRow[] };
+type LinkedInData = { rows: ComparedRow[]; shownRange?: { from: string; to: string } | null };
 
 export default function LinkedInPage() {
   return (
@@ -70,6 +70,11 @@ function LinkedInContent() {
 
   return (
     <div className="space-y-6">
+      {data.shownRange ? (
+        <p role="status" className="rounded-2xl border border-line bg-sand-50 px-4 py-3 text-sm text-muted">
+          LinkedIn data is stored from {data.shownRange.from} to {data.shownRange.to}, so that is the period shown below.
+        </p>
+      ) : null}
       {reconnect.length ? (
         <div role="alert" className="rounded-2xl border border-warn/50 bg-warn/10 px-4 py-3 text-sm text-warn">
           {reconnect.map((r) => r.name).join(", ")} needs to be reconnected. <Link href="/sync" className="font-medium underline">Reconnect</Link>

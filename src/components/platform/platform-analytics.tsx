@@ -21,6 +21,7 @@ type PlatformPayload = {
   rows: ComparedRow[];
   previousRows: ComparedRow[] | null;
   posts: PostJson[];
+  shownRange?: { from: string; to: string } | null;
 };
 
 type CardDef = { key: MetricKey; label: string; format?: MetricFormat; compact?: boolean };
@@ -140,6 +141,11 @@ export function PlatformAnalytics({
 
   return (
     <div className="space-y-6">
+      {data.shownRange ? (
+        <p role="status" className="rounded-2xl border border-line bg-sand-50 px-4 py-3 text-sm text-muted">
+          {platformLabel(platform)} data is stored from {data.shownRange.from} to {data.shownRange.to}, so that is the period shown below.
+        </p>
+      ) : null}
       <p className="sr-only">{title} — {subtitle}</p>
       {needsReconnect.length ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-warn/50 bg-warn/10 px-4 py-3 text-sm text-warn">
