@@ -32,17 +32,54 @@ export type PdfReport = {
 
 type Rgb = [number, number, number];
 
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const hasArabic = (t: string) => ARABIC.test(t);
+// Set once an Arabic font is in the document; until then Arabic text is treated like any other unsupported script.
+let shapeArabic: ((t: string) => string) | null = null;
+
 /**
- * The PDF's built-in font only draws Latin characters; Arabic, Chinese and similar scripts come out as garbage.
- * Keep the Latin part of a text and, when nothing readable is left, say the text is in another language.
+ * The PDF's built-in font only draws Latin characters. Arabic is drawn with an embedded font (shaped and reversed for
+ * right-to-left); other scripts (Chinese and so on) are dropped. When nothing readable is left, say the text is in
+ * another language.
  */
 export function pdfSafe(text: string | null | undefined, fallback = "(text in another language)"): string {
   if (!text) return "";
-  const kept = text.replace(/[^\u0020-\u007E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/g, " ").replace(/\s+/g, " ").trim();
+  const arabicOk = shapeArabic !== null;
+  const allowed = arabicOk
+    ? /[^\u0020-\u007E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC\u0600-\u06FF\u0750-\u077F]/g
+    : /[^\u0020-\u007E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/g;
+  const kept = text.replace(allowed, " ").replace(/\s+/g, " ").trim();
   const hadOther = kept.length < text.replace(/\s+/g, " ").trim().length;
+  if (arabicOk && hasArabic(kept)) {
+    // Shape each Arabic run on its own so Latin words around it keep their order.
+    return kept.replace(/[\u0600-\u06FF\u0750-\u077F]+(?:[ \u060C]+[\u0600-\u06FF\u0750-\u077F]+)*/g, (run) => shapeArabic!(run));
+  }
   if (!hadOther) return kept;
   return /[A-Za-z0-9]{3}/.test(kept) ? kept : fallback;
 }
+
+/** Use the embedded font for text that was shaped as Arabic, the normal font otherwise. */
+function fontFor(doc: jsPDF, text: string, style: "normal" | "bold" = "normal") {
+  if (shapeArabic && hasArabic(text)) doc.setFont("Amiri", "normal");
+  else doc.setFont("helvetica", style);
+}
+
+async function loadArabicFont(doc: jsPDF) {
+  try {
+    const res = await fetch("/fonts/Amiri-Regular.ttf");
+    if (!res.ok) throw new Error("font");
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    doc.addFileToVFS("Amiri-Regular.ttf", btoa(bin));
+    doc.addFont("Amiri-Regular.ttf", "Amiri", "normal");
+    const d = doc as unknown as { processArabic?: (t: string) => string };
+    shapeArabic = typeof d.processArabic === "function" ? (t) => d.processArabic!(t) : null;
+  } catch {
+    shapeArabic = null;
+  }
+}
+
 const INK: Rgb = [20, 40, 32];
 const MUTED: Rgb = [105, 120, 112];
 const LINE: Rgb = [222, 228, 224];
@@ -182,7 +219,7 @@ function barList(doc: jsPDF, x: number, y: number, w: number, h: number, items: 
   rows.forEach((r, i) => {
     const ry = y + i * rh;
     setText(doc, INK); doc.setFont("helvetica", "normal"); doc.setFontSize(8);
-    doc.text(doc.splitTextToSize(r.label, labelW - 2)[0], x, ry + rh * 0.62);
+    fontFor(doc, r.label); doc.text(doc.splitTextToSize(r.label, labelW - 2)[0], x, ry + rh * 0.62);
     const bw = Math.max(0.6, ((w - labelW - valW) * (r.value as number)) / max);
     setFill(doc, color); doc.roundedRect(x + labelW, ry + rh * 0.2, bw, rh * 0.5, 0.6, 0.6, "F");
     setText(doc, MUTED); doc.text(compact(r.value), x + w, ry + rh * 0.62, { align: "right" });
@@ -205,6 +242,9 @@ function table(doc: jsPDF, autoTable: AutoTable, x: number, y: number, w: number
     styles: { fontSize: 7.5, cellPadding: { top: 1.2, bottom: 1.2, left: 1.5, right: 1.5 }, textColor: INK, lineColor: LINE, lineWidth: { bottom: 0.2 }, overflow: "ellipsize", valign: "middle" },
     headStyles: { textColor: MUTED, fontStyle: "bold", fontSize: 7, lineColor: accent, lineWidth: { bottom: 0.4 } },
     columnStyles: Object.fromEntries(align.map((a, i) => [i, { halign: a }])),
+    didParseCell: (d: { section: string; cell: { text: string[]; styles: { font?: string } } }) => {
+      if (d.section === "body" && shapeArabic && hasArabic(d.cell.text.join(""))) d.cell.styles.font = "Amiri";
+    },
   });
   if (body.length > shown.length) {
     setText(doc, MUTED); doc.setFont("helvetica", "italic"); doc.setFontSize(7);
@@ -246,6 +286,8 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
   const { jsPDF } = await import("jspdf");
   const autoTable = (await import("jspdf-autotable")).default as unknown as AutoTable;
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  shapeArabic = null;
+  if (hasArabic(JSON.stringify([report.postsByPlatform, report.platforms.map((r) => r.name), report.website, report.insights]))) await loadArabicFont(doc);
   const period = report.meta.period;
   const generated = new Date(report.meta.generatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   let pageNo = 0;
@@ -297,7 +339,7 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
     const sumLines: string[] = doc.splitTextToSize(pdfSafe(ai.summary), W - 2 * M - 10).slice(0, 5);
     const sumH = 14 + sumLines.length * 4.4;
     card(doc, M, 27, W - 2 * M, sumH, "Summary");
-    setText(doc, INK); doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text(sumLines, M + 4, 27 + 13);
+    setText(doc, INK); fontFor(doc, sumLines.join(" ")); doc.setFontSize(9); doc.text(sumLines, M + 4, 27 + 13);
     let cy = 27 + sumH + 3;
     const growth = ai.growth.filter((g) => g.followersNow !== null).slice(0, 7);
     if (growth.length) {
@@ -328,9 +370,9 @@ export async function buildSnapshotPdf(report: PdfReport, brand: string, logo: s
         const pr = PRI[it.priority] ?? PRI.low;
         setFill(doc, pr.color); doc.roundedRect(x + 4, rowY + 3.2, 2.4, 2.4, 1.2, 1.2, "F");
         setText(doc, pr.color); doc.setFont("helvetica", "bold"); doc.setFontSize(6.5); doc.text(pr.label.toUpperCase(), x + 8, rowY + 5.2);
-        setText(doc, INK); doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text(doc.splitTextToSize(pdfSafe(it.title), colW - 8)[0], x + 4, rowY + 10.5);
-        doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); setText(doc, MUTED); doc.text(m.o, x + 4, rowY + 15);
-        setText(doc, INK); doc.text(m.r, x + 4, rowY + 15 + m.o.length * 3.5 + 1);
+        setText(doc, INK); fontFor(doc, pdfSafe(it.title), "bold"); doc.setFontSize(9); doc.text(doc.splitTextToSize(pdfSafe(it.title), colW - 8)[0], x + 4, rowY + 10.5);
+        fontFor(doc, m.o.join(" ")); doc.setFontSize(7.5); setText(doc, MUTED); doc.text(m.o, x + 4, rowY + 15);
+        setText(doc, INK); fontFor(doc, m.r.join(" ")); doc.text(m.r, x + 4, rowY + 15 + m.o.length * 3.5 + 1);
       });
       rowY += h + 3;
     }
