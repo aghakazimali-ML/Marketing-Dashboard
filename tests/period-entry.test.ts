@@ -113,3 +113,23 @@ describe("website page range", () => {
     expect(inside.shownRange).toBeNull();
   });
 });
+
+describe("overview total followers", () => {
+  it("is the lifetime count and does not change with the date range", async () => {
+    const { NextRequest } = await import("next/server");
+    const { createSessionToken, hashPassword, SESSION_COOKIE } = await import("@/lib/auth/session");
+    const { GET } = await import("@/app/api/overview/route");
+    await prisma.channelDailyMetric.deleteMany();
+    await prisma.auditLog.deleteMany();
+    await prisma.teamMember.deleteMany();
+    await prisma.dashboardOwner.deleteMany();
+    await prisma.channel.deleteMany();
+    await prisma.dashboardOwner.create({ data: { id: 1, name: "O", email: "own@x.com", passwordHash: await hashPassword("correct-horse-battery") } });
+    const cookie = `${SESSION_COOKIE}=${await createSessionToken("own@x.com", "ADMIN", undefined, { sessionVersion: 0 })}`;
+    const ch = await prisma.channel.create({ data: { platform: "FACEBOOK", name: "FB" } });
+    for (const [d, f] of [["2026-10-01", 100], ["2026-11-30", 150], ["2026-12-20", 180]] as const) await prisma.channelDailyMetric.create({ data: { channelId: ch.id, date: new Date(`${d}T00:00:00Z`), followers: f, source: "import" } });
+    const get = async (from: string, to: string) => (await GET(new NextRequest(`http://localhost/api/overview?preset=custom&from=${from}&to=${to}`, { headers: { cookie } }))).json();
+    expect((await get("2026-10-01", "2026-11-30")).totals.followers.value).toBe(180);
+    expect((await get("2026-12-15", "2026-12-21")).totals.followers.value).toBe(180);
+  });
+});

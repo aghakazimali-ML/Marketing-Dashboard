@@ -88,11 +88,12 @@ export async function importYoutube(parsed: ParsedYoutube, target: { channelId?:
         await tx.post.createMany({ skipDuplicates: true, data: part.map((v) => ({ channelId: channelId!, platform: "YOUTUBE" as const, externalId: v.externalId, title: v.title, permalink: `https://www.youtube.com/watch?v=${v.externalId}`, publishedAt: v.publishedAt, postType: "video" })) });
         const ids = await tx.post.findMany({ where: { channelId, externalId: { in: part.map((v) => v.externalId) } }, select: { id: true, externalId: true } });
         const byExt = new Map(ids.map((x) => [x.externalId, x.id]));
-        await tx.postMetrics.deleteMany({ where: { postId: { in: ids.map((x) => x.id) }, date: periodEnd } });
+        // A newer export of the same videos replaces the earlier snapshot; two snapshots would count every view twice.
+        await tx.postMetrics.deleteMany({ where: { postId: { in: ids.map((x) => x.id) } } });
         await tx.postMetrics.createMany({
           data: part.flatMap((v) => {
             const postId = byExt.get(v.externalId);
-            return postId ? [{ postId, date: periodEnd, views: v.views, impressions: v.impressions, likes: v.likes, shares: v.shares, ctr: v.ctr, engagementRate: v.engagementRate }] : [];
+            return postId ? [{ postId, date: periodEnd, views: v.views, impressions: v.impressions, likes: v.likes, comments: v.comments, shares: v.shares, ctr: v.ctr, engagementRate: v.engagementRate }] : [];
           }),
         });
       }

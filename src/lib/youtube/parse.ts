@@ -18,14 +18,14 @@ export const YT_KINDS = [
 ] as const;
 export type YtKind = (typeof YT_KINDS)[number];
 
-export type VideoRow = { externalId: string; title: string; publishedAt: Date; views: number | null; likes: number | null; shares: number | null; impressions: number | null; ctr: number | null; engagementRate: number | null };
+export type VideoRow = { externalId: string; title: string; publishedAt: Date; views: number | null; likes: number | null; comments: number | null; shares: number | null; impressions: number | null; ctr: number | null; engagementRate: number | null };
 export type DailyCol = "videoViews" | "watchTimeMin" | "newFollowers" | "likes" | "comments" | "shares" | "avgViewDurSec" | "impressions";
 /** Header of a Totals.csv metric column → the daily column it fills (and how to convert it). */
 const DAILY: Record<string, { col: DailyCol; label: string; mul?: number; time?: boolean; signed?: boolean; int?: boolean }> = {
   Views: { col: "videoViews", label: "Views", int: true },
   "Watch time (hours)": { col: "watchTimeMin", label: "Watch time", mul: 60 },
   Subscribers: { col: "newFollowers", label: "Subscribers", signed: true, int: true },
-  Likes: { col: "likes", label: "Likes", int: true },
+  Likes: { col: "likes", label: "Likes", signed: true, int: true },
   Comments: { col: "comments", label: "Comments", int: true },
   Shares: { col: "shares", label: "Shares", int: true },
   "Average view duration": { col: "avgViewDurSec", label: "Average view duration", time: true },
@@ -128,11 +128,11 @@ export function parseYoutubeZips(inputs: { name: string; bytes: Uint8Array }[]):
         const mo = d ? MONTHS.indexOf(d[1].toLowerCase()) : -1;
         if (!/^[A-Za-z0-9_-]{1,40}$/.test(id) || !d || mo < 0) throw new YoutubeError(`${name}: unexpected row "${id.slice(0, 30)}".`);
         const g = (h: string) => num(r[c(h)]);
-        const views = g("Views"), likes = g("Likes"), shares = g("Shares"), impressions = g("Thumbnail impressions");
+        const views = g("Views"), likes = g("Likes"), comments = g("Comments added") ?? g("Comments"), shares = g("Shares"), impressions = g("Thumbnail impressions");
         videos.push({
           externalId: id, title: (r[c("Video title")] ?? "").trim().slice(0, 140) || id,
           publishedAt: new Date(Date.UTC(Number(d[3]), mo, Number(d[2]))),
-          views: views === null ? null : Math.round(views), likes: likes === null ? null : Math.round(likes), shares: shares === null ? null : Math.round(shares),
+          views: views === null ? null : Math.round(views), likes: likes === null ? null : Math.round(likes), comments: comments === null ? null : Math.round(comments), shares: shares === null ? null : Math.round(shares),
           impressions: impressions === null ? null : Math.round(impressions), ctr: g("Thumbnail click-through rate (%)"),
           engagementRate: views ? Math.round((((likes ?? 0) + (shares ?? 0)) / views) * 10000) / 100 : null,
         });
@@ -148,6 +148,7 @@ export function parseYoutubeZips(inputs: { name: string; bytes: Uint8Array }[]):
         put("YT_TOTALS", "Subscribers lost", g("Subscribers lost"));
         put("YT_TOTALS", "Likes", g("Likes"));
         put("YT_TOTALS", "Shares", g("Shares"));
+        put("YT_TOTALS", "Comments", g("Comments added") ?? g("Comments"));
         put("YT_TOTALS", "Stayed to watch (%)", g("Stayed to watch (%)"));
       }
       files.push({ name, label, rows: videos.length });
